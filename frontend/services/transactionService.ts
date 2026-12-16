@@ -12,7 +12,9 @@ export const getTransactions = async () => {
   const response = await axios.get(`${API_URL}/api/transactions`, {
     params: {
       start_date: `${getCurrentYear()}-01-01`,
-      end_date: `${getCurrentYear()}-12-31`
+      end_date: `${getCurrentYear()}-12-31`,
+      // API defaults to 100 rows; load the whole year so older rows (e.g. bonus income) aren't cut off
+      limit: 1000
     }
   });
 
