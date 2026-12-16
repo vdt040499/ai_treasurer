@@ -98,8 +98,11 @@ const DebtTracker: React.FC<DebtTrackerProps> = ({ members, isLoading = false })
                   <div className="flex-1">
                     <h4 className="font-bold text-slate-800">{debtor.name}</h4>
                     <p className="text-xs text-slate-500">
-                      Thiếu Quỹ tháng {debtor.unpaidMonths.map(m => m.split('-')[1]).join(', ')}
-                      {debtor.debtDescription && ` và tiền ${debtor.debtDescription}`}
+                      {[
+                        debtor.unpaidMonths.length > 0
+                          && `Quỹ tháng ${debtor.unpaidMonths.map(m => m.split('-')[1]).join(', ')}`,
+                        debtor.debtDescription && `tiền ${debtor.debtDescription}`,
+                      ].filter(Boolean).reduce((text, part) => text ? `${text} và ${part}` : `Thiếu ${part}`, '')}
                     </p>
                   </div>
                 </div>
