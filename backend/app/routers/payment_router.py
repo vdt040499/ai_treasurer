@@ -258,14 +258,22 @@ async def payos_webhook(request: Request):
             if remaining_amount > 0:
                 logger.info(f"[WEBHOOK] Processing remaining amount: {remaining_amount}")
                 
-                logger.info(f"[WEBHOOK] Checking for unpaid debt - user_id: {user_id}")
-                debt = debt_service.get_unpaid_debt(user_id)
-                logger.info(f"[WEBHOOK] Debt found: {debt}")
-                
-                if debt and remaining_amount >= debt.get("amount"):
+                logger.info(f"[WEBHOOK] Checking for unpaid debts - user_id: {user_id}")
+                unpaid_debts = debt_service.get_unpaid_debts(user_id)
+                logger.info(f"[WEBHOOK] Unpaid debts found: {len(unpaid_debts)}")
+
+                if not unpaid_debts:
+                    logger.info(f"[WEBHOOK] No unpaid debt found")
+
+                # Pay debts oldest first, as long as the remaining amount can cover the whole debt
+                for debt in unpaid_debts:
                     debt_amount = debt.get("amount")
+                    if remaining_amount < debt_amount:
+                        logger.info(f"[WEBHOOK] Debt exists but insufficient amount - debt_id: {debt.get('id')}, debt_amount: {debt_amount}, remaining_amount: {remaining_amount}")
+                        break
+
                     logger.info(f"[WEBHOOK] Paying debt - debt_id: {debt.get('id')}, debt_amount: {debt_amount}, remaining_amount: {remaining_amount}")
-                    
+
                     # Ưu tiên thanh toán debt
                     transaction_entry_debt_data = TransactionEntryCreate(
                         transaction_id=transaction_id,
@@ -277,21 +285,16 @@ async def payos_webhook(request: Request):
                     )
                     created_debt_entry = transaction_entry_service.create_transaction_entry(transaction_entry_debt_data)
                     logger.info(f"[WEBHOOK] DEBT entry created: {created_debt_entry}")
-                    
+
                     # Update debt to fully paid
                     debt_id = debt.get("id")
                     if debt_id:
                         logger.info(f"[WEBHOOK] Updating debt to fully paid - debt_id: {debt_id}")
                         debt_service.update(debt_id, {"is_fully_paid": True})
                         logger.info(f"[WEBHOOK] Debt updated to fully paid")
-                    
+
                     remaining_amount -= debt_amount
                     logger.info(f"[WEBHOOK] Remaining amount after debt payment: {remaining_amount}")
-                else:
-                    if debt:
-                        logger.info(f"[WEBHOOK] Debt exists but insufficient amount - debt_amount: {debt.get('amount')}, remaining_amount: {remaining_amount}")
-                    else:
-                        logger.info(f"[WEBHOOK] No unpaid debt found")
                 
                 # Nếu còn dư đủ mức phí tháng tiếp theo, tạo FUND entry cho tháng tiếp theo
                 next_year = current_year + 1 if current_month == 12 else current_year

@@ -19,6 +19,10 @@ class DebtService(BaseService):
         debts = self.get_all(order_by="created_at", desc=False, filters={"user_id": user_id, "is_fully_paid": False})
         return debts[0] if debts else None
 
+    def get_unpaid_debts(self, user_id: int) -> List[Dict[str, Any]]:
+        """Get all unpaid debts of a user, oldest first."""
+        return self.get_all(order_by="created_at", desc=False, filters={"user_id": user_id, "is_fully_paid": False})
+
     def get_all_debts(
         self,
         user_id: Optional[int] = None,

@@ -91,15 +91,15 @@ class UserService(BaseService):
 
         # Get all unpaid debts in one query
         debt_service = self.client.table("debts")
-        query = debt_service.select("*").eq("is_fully_paid", False)
+        query = debt_service.select("*").eq("is_fully_paid", False).order("created_at", desc=False)
         debt_entries = query.execute()
-    
-        # Create a dictionary for O(1) debt lookup by user_id
-        debt_by_user: Dict[int, Dict[str, Any]] = {}
+
+        # A user can have several unpaid debts, so keep ALL of them (oldest first)
+        debts_by_user: Dict[int, List[Dict[str, Any]]] = {}
         for debt in debt_entries.data:
             user_id = debt.get('user_id')
             if user_id:
-                debt_by_user[user_id] = debt
+                debts_by_user.setdefault(user_id, []).append(debt)
     
         user_ids = [user.get("id") for user in users if user.get("id")]
         fee_schedules = self.member_fee_service.get_fee_schedules(user_ids)
@@ -170,10 +170,12 @@ class UserService(BaseService):
                 else:
                     fund_shortfall += monthly_fee - paid_amount
             
-            # O(1) lookup for debt entry
-            debt_entry = debt_by_user.get(user_id)
-            debt_total = debt_entry.get('amount', 0) if debt_entry else 0
-            debt_description = debt_entry.get('description', '') if debt_entry else ''
+            # O(1) lookup for all unpaid debts of this user
+            user_debts = debts_by_user.get(user_id, [])
+            debt_total = sum(d.get('amount') or 0 for d in user_debts)
+            debt_description = ', '.join(
+                d['description'].strip() for d in user_debts if d.get('description')
+            )
 
             debt_amount = -(fund_shortfall + debt_total)
 
