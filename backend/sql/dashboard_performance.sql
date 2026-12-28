@@ -87,7 +87,16 @@ as $$
         'description', t.description, 'transaction_date', t.transaction_date, 'created_at', t.created_at,
         'food_name', t.food_name, 'restaurant_name', t.restaurant_name,
         'source_url', t.source_url, 'image_url', t.image_url,
-        'user', case when u.id is not null then jsonb_build_object('id', u.id, 'name', u.name) end
+        'user', case when u.id is not null then jsonb_build_object('id', u.id, 'name', u.name) end,
+        -- What a member's transfer paid for. Only FUND entries count as fund income.
+        'entries', (
+          select coalesce(jsonb_agg(jsonb_build_object(
+            'type', e.type, 'amount', e.amount, 'period_month', e.period_month, 'description', d.description
+          ) order by e.id), '[]')
+          from public.transaction_entries e
+          left join public.debts d on d.id = e.debt_id
+          where e.transaction_id = t.id and e.type in ('FUND', 'DEBT')
+        )
       ) order by t.transaction_date desc, t.id desc), '[]')
       from public.transactions t
       left join public.users u on u.id = t.user_id

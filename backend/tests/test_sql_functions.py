@@ -106,6 +106,18 @@ def test_dashboard_debts(db):
     assert data["paid_debts"][0]["user"] == {"id": 2, "name": "Binh"}
 
 
+def test_dashboard_transactions_say_what_they_paid_for(db):
+    apply(db)
+    entries = {t["id"]: t["entries"] for t in dashboard(db)["transactions"]}
+    assert entries[5] == [
+        {"type": "FUND", "amount": 200000, "period_month": "2026-02", "description": None},
+        {"type": "DEBT", "amount": 30000, "period_month": "2026-02", "description": "old"},
+        {"type": "DEBT", "amount": 45000, "period_month": "2026-02", "description": "new"},
+    ]
+    assert [e["type"] for e in entries[1]] == ["FUND", "FUND"]  # no EXEMPT
+    assert entries[2] == entries[3] == []
+
+
 def test_dashboard_with_no_rows_returns_empty_lists(db):
     data = dashboard(db, 2030)
     assert data["transactions"] == [] and data["entries"] == []
