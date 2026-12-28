@@ -1,52 +1,43 @@
 """Main application entry point."""
-from contextlib import asynccontextmanager
-import asyncio
 import logging
+import time
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     datefmt='%Y-%m-%d %H:%M:%S'
 )
 
-# Import config first to validate settings
+# Validate settings before anything that needs them is imported
 from app.core.config import settings
 settings.validate()
 
-# from app.core.queue_manager import queue_manager
 from app.routers.ai_router import router as ai_router
-from app.routers.transaction_router import router as transaction_router
-from app.routers.user_router import router as user_router
+from app.routers.dashboard_router import router as dashboard_router
 from app.routers.debt_router import router as debt_router
 from app.routers.payment_router import router as payment_router
+from app.routers.transaction_router import router as transaction_router
+from app.routers.user_router import router as user_router
 
-# @asynccontextmanager
-# async def lifespan(app: FastAPI):
-#     """
-#     Application lifespan manager.
-    
-#     Handles startup and shutdown tasks.
-#     """
-#     task = asyncio.create_task(queue_manager.worker())
-#     print(f"Worker task created: {task}")
-#     await asyncio.sleep(0.1)
-#     yield
-#     task.cancel()
-#     try:
-#         await task
-#     except asyncio.CancelledError:
-#         print("Worker task cancelled")
+logger = logging.getLogger(__name__)
 
-app = FastAPI(
-    title=settings.APP_NAME,
-    version=settings.APP_VERSION,
-    # lifespan=lifespan
-)
+app = FastAPI(title=settings.APP_NAME, version=settings.APP_VERSION)
 
-# Configure CORS
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    start = time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - start) * 1000
+    logger.info("%s %s %s %.0fms", request.method, request.url.path, response.status_code, elapsed_ms)
+    return response
+
+
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
@@ -55,16 +46,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Add middleware to log all requests
-@app.middleware("http")
-async def log_requests(request: Request, call_next):
-    logger = logging.getLogger(__name__)
-    logger.info(f"Request: {request.method} {request.url.path}")
-    response = await call_next(request)
-    logger.info(f"Response: {request.method} {request.url.path} - Status: {response.status_code}")
-    return response
-
 app.include_router(ai_router, prefix="/api", tags=["AI"])
+app.include_router(dashboard_router, prefix="/api/dashboard", tags=["Dashboard"])
 app.include_router(transaction_router, prefix="/api/transactions", tags=["Transactions"])
 app.include_router(user_router, prefix="/api/users", tags=["Users"])
 app.include_router(debt_router, prefix="/api/debts", tags=["Debts"])

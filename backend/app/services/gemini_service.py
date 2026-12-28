@@ -1,15 +1,14 @@
-import asyncio
-import os
 import json
-import time
-import tempfile
+import logging
+import os
 from pathlib import Path
 from datetime import datetime
 from google import genai
+from google.genai import types
 from app.models.transaction_model import TransactionCreate
 from app.models.transaction_entry_model import TransactionEntryCreate
-from app.models.debts_model import DebtCreate
 from fastapi import UploadFile, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from dotenv import load_dotenv
 
 from app.services.user_service import UserService
@@ -17,10 +16,13 @@ from app.services.transaction_service import TransactionService
 from app.services.debt_service import DebtService
 from app.services.transaction_entry_service import TransactionEntryService
 from app.services.member_fee_service import MemberFeeService
-# Lazy import QueueManager to avoid circular dependency
 
 env_path = Path(__file__).parent.parent.parent / '.env'
 load_dotenv(dotenv_path=env_path)
+
+logger = logging.getLogger(__name__)
+
+GEMINI_TIMEOUT_MS = 90_000
 
 INCOME_PROMPT_TEMPLATE = """
 Bạn là một trợ lý kế toán AI. Nhiệm vụ của bạn là trích xuất thông tin tài chính từ văn bản hoặc hình ảnh chuyển khoản ngân hàng.
@@ -61,7 +63,10 @@ class GeminiService:
                 "GOOGLE_API_KEY environment variable is not set or is empty. "
                 "Please set it in your .env file or environment variables."
             )
-        self.client = genai.Client(api_key=api_key.strip())
+        self.client = genai.Client(
+            api_key=api_key.strip(),
+            http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS),
+        )
 
         self.user_service = UserService()
         self.transaction_service = TransactionService()
@@ -104,9 +109,9 @@ class GeminiService:
             Created transaction with extracted data
         """
         extracted_data = await self._extract_transaction_from_image(file, "INCOME")
-        print('extracted_data', extracted_data)
-        print('extracted_data.get("amount")', extracted_data.get("amount"))
+        return await run_in_threadpool(self._record_income, extracted_data)
 
+    def _record_income(self, extracted_data: dict):
         if not extracted_data.get("user_from") or not extracted_data.get("id_from") or not extracted_data.get("amount"):
             raise HTTPException(status_code=400, detail="Không tìm thấy thông tin giao dịch hoặc số tiền chuyển khoản. Vui lòng thử lại")
         
@@ -172,7 +177,6 @@ class GeminiService:
                 type="DEBT",
                 period_month=next_period_month
             )
-            print('transaction_entry_debt_data', transaction_entry_debt_data)
             transaction_entry_debt_data = self.transaction_entry_service.create_transaction_entry(transaction_entry_debt_data)
 
             # Update only is_full_paid field
@@ -212,14 +216,14 @@ class GeminiService:
             for extracted_data in extracted_data_list
         ]
 
-        created_transactions = self.transaction_service.create_transaction(transaction_creates)
+        created_transactions = await run_in_threadpool(
+            self.transaction_service.create_transaction, transaction_creates
+        )
 
         if not created_transactions:
             raise HTTPException(status_code=500, detail="Failed to create transaction")
 
         return created_transactions
-
-    # Private methods
 
     def _clean_json_string(self, json_str):
         return json_str.replace("```json", "").replace("```", "").strip()
@@ -232,47 +236,17 @@ class GeminiService:
             return EXPENSE_PROMPT_TEMPLATE
 
     async def _extract_transaction_from_image(self, file: UploadFile, type: str):
-        temp_file_path = None
         try:
-            system_prompt = self._get_system_prompt(type)
-            
-            suffix = os.path.splitext(file.filename)[1] if file.filename else '.jpg'
-            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp_file:
-                temp_file_path = temp_file.name
-                content = await file.read()
-                temp_file.write(content)
-            
-            # Upload lên Gemini
-            uploaded_file = self.client.files.upload(file=temp_file_path)
-            
-            # Đợi xử lý
-            while uploaded_file.state.name == "PROCESSING":
-                time.sleep(0.5)
-                uploaded_file = self.client.files.get(name=uploaded_file.name)
-            
-            # Generate content
-            response = self.client.models.generate_content(
-                model='gemini-3-flash-preview',
-                contents=[system_prompt, uploaded_file]
+            system_prompt = await run_in_threadpool(self._get_system_prompt, type)
+            # Sent inline: a separate upload to the Files API costs extra round trips and polling
+            image = types.Part.from_bytes(
+                data=await file.read(), mime_type=file.content_type or "image/jpeg"
             )
-            
-            clean_res = self._clean_json_string(response.text)
-
-            # await asyncio.sleep(10)
-
-            return json.loads(clean_res)
-            # return {
-            #     "transaction_date": "2026-01-11",
-            #     "user_from": "Phạm ĐÌnh Hưng",
-            #     "id_from": 1,
-            #     "user_to": "MOMO_TOMPAO",
-            #     "type": "INCOME",
-            #     "amount": 251000,
-            #     "description": "Pham Dinh Hung chuyen"
-            # }
+            response = await self.client.aio.models.generate_content(
+                model='gemini-3-flash-preview',
+                contents=[system_prompt, image]
+            )
+            return json.loads(self._clean_json_string(response.text))
         except Exception as e:
-            print('error', e)
-            raise HTTPException(status_code=500, detail=str(e))
-        finally:
-            if temp_file_path and os.path.exists(temp_file_path):
-                os.unlink(temp_file_path)
+            logger.exception("Could not extract %s data from image", type)
+            raise HTTPException(status_code=500, detail=str(e)) from e

@@ -3,6 +3,7 @@ from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, HTTPException, Depends, Query
 from app.models import User, UserCreate
 from app.services import UserService
+from app.services.dashboard_service import get_dashboard
 
 router = APIRouter()
 
@@ -12,7 +13,7 @@ def get_user_service() -> UserService:
     return UserService()
 
 @router.get("/", response_model=list[User])
-async def get_users(service: UserService = Depends(get_user_service)):
+def get_users(service: UserService = Depends(get_user_service)):
     """
     Get all users.
     
@@ -29,27 +30,25 @@ async def get_users(service: UserService = Depends(get_user_service)):
 
 
 @router.get("/get-users-with-contributions", response_model=List[Dict[str, Any]])
-async def get_users_with_contributions(
-    year: Optional[int] = Query(None, description="Filter transactions by year (e.g., 2024)"),
-    service: UserService = Depends(get_user_service)
+def get_users_with_contributions(
+    year: Optional[int] = Query(None, ge=2000, le=2100, description="Defaults to the current year")
 ):
     """
-    Get all users with their INCOME transaction contributions.
+    Get all users with their contributions. Superseded by GET /api/dashboard.
     
     Args:
-        year: Optional year to filter transactions (e.g., 2024). If None, returns all transactions.
-        service: UserService instance
+        year: Year to summarize
         
     Returns:
         List of users with contributions formatted for frontend
     """
     try:
-        return service.get_users_with_contributions(year=year)
+        return get_dashboard(year)["members"]
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch users with contributions: {str(e)}")
 
 @router.post("/", response_model=User)
-async def create_user(
+def create_user(
     user: UserCreate,
     service: UserService = Depends(get_user_service)
 ):

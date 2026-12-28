@@ -1,9 +1,12 @@
+import logging
 import os
 from payos import PayOS
 from payos.types import CreatePaymentLinkRequest, ItemData
 from dotenv import load_dotenv
 
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 class PayOSService:
     def __init__(self):
@@ -25,8 +28,8 @@ class PayOSService:
         try:
             payment_link = self.payos.payment_requests.create(payment_data)
             return payment_link.checkout_url
-        except Exception as e:
-            print(f"Error creating payment link: {e}")
+        except Exception:
+            logger.exception("Could not create PayOS payment link")
             return None
 
     def verify_webhook_data(self, webhook_body, headers=None):
@@ -38,8 +41,6 @@ class PayOSService:
             else:
                 # Fallback: thử verify không cần headers (có thể SDK tự động lấy)
                 return self.payos.webhooks.verify(webhook_body)
-        except Exception as e:
-            print(f"Error verifying webhook: {e}")
-            import traceback
-            traceback.print_exc()
+        except Exception:
+            logger.exception("Could not verify PayOS webhook")
             return None

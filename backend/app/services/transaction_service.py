@@ -132,40 +132,6 @@ class TransactionService(BaseService):
         """
         return self.delete(id)
 
-    def update_status(self, id: int, status: str, error_msg: Optional[str] = None) -> Optional[Dict[str, Any]]:
-        """
-        Update transaction status.
-        
-        Args:
-            id: Transaction ID
-            status: New status
-            error_msg: Optional error message
-            
-        Returns:
-            Updated transaction or None
-        """
-        data = {"status": status}
-        if error_msg:
-            data["err_message"] = error_msg
-        return self.update(id, data)
-
-    def get_transaction_by_order_code(self, order_code: int) -> Optional[Dict[str, Any]]:
-        """
-        Get transaction by order_code.
-        Tạm thời tìm bằng cách parse order_code từ description field.
-        Format: PAYOS_ORDER:{order_code}:{original_description}
-        
-        Args:
-            order_code: PayOS order code
-            
-        Returns:
-            Transaction or None if not found
-        """
-        # Tìm transaction có description chứa order_code
-        # Sử dụng pattern matching trong description
-        response = self.client.table(self.table_name).select("*").eq("order_code", order_code).execute()
-        return self._get_first_item(response.data)
-
     def get_all_incomes(self, start_date: Optional[str] = None, end_date: Optional[str] = None) -> List[Dict[str, Any]]:
         """
         Get all incomes with optional filters.
@@ -189,35 +155,3 @@ class TransactionService(BaseService):
 
         query = query.execute()
         return query.data
-
-    def get_dashboard_stats(self) -> Dict[str, Any]:
-        """
-        Get dashboard statistics.
-        
-        Returns:
-            Dict with total_income, total_expense, and balance
-        """
-        # Tổng thu: quỹ thành viên đã phân bổ theo tháng + các khoản bonus ngoài thành viên
-        transaction_entries_query = self.client.table("transaction_entries").select("amount").eq("type", "FUND")
-        transaction_entries_response = transaction_entries_query.execute()
-        fund_income = sum(item.get("amount", 0) for item in transaction_entries_response.data)
-
-        bonus_query = self.client.table(self.table_name).select("amount").eq("type", "INCOME").is_("user_id", "null").eq("status", "COMPLETED").gt("amount", 0)
-        bonus_response = bonus_query.execute()
-        bonus_income = sum(item.get("amount", 0) for item in bonus_response.data)
-
-        total_income = fund_income + bonus_income
-        
-        # Tổng chi: tổng transactions có type = EXPENSE
-        expense_query = self.client.table(self.table_name).select("amount").eq("type", "EXPENSE").gt("amount", 0)
-        expense_response = expense_query.execute()
-        total_expense = sum(item.get("amount", 0) for item in expense_response.data)
-        
-        # Dư quỹ: Tổng thu - Tổng chi
-        balance = total_income - total_expense
-        
-        return {
-            "total_income": total_income,
-            "total_expense": total_expense,
-            "balance": balance
-        }
