@@ -1,11 +1,4 @@
-import axios from 'axios';
-
-const getApiUrl = (): string => {
-  const metaEnv = (import.meta as any).env as Record<string, string | undefined>;
-  return metaEnv?.VITE_API_URL || (process.env as any).API_URL || 'http://localhost:8000';
-};
-
-const API_URL = getApiUrl();
+import { api } from './api';
 
 export interface CreatePaymentRequest {
   amount: number;
@@ -20,6 +13,6 @@ export interface CreatePaymentResponse {
 }
 
 export const createPaymentLink = async (data: CreatePaymentRequest): Promise<CreatePaymentResponse> => {
-  const response = await axios.post(`${API_URL}/api/payments/create-link`, data);
+  const response = await api.post<CreatePaymentResponse>('/payments/create-link', data);
   return response.data;
 };

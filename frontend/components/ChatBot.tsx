@@ -1,15 +1,15 @@
 
 import React, { useState, useRef } from 'react';
-import { extractTransactionFromImage, getFoodSuggestion } from '../services/geminiService';
-import { Transaction } from '../types';
-import { topupTransaction, processExpenseImage } from '@/services/chatBotService';
+import { getErrorMessage } from '../services/api';
+import { topupTransaction, processExpenseImage } from '../services/chatBotService';
+import { resizeImage } from '../utils/images';
 
 interface ChatBotProps {
-  onNewTransaction?: (t: Transaction) => void;
+  onTransactionsCreated?: () => void;
   onClose?: () => void;
 }
 
-const ChatBot: React.FC<ChatBotProps> = ({ onClose }) => {
+const ChatBot: React.FC<ChatBotProps> = ({ onTransactionsCreated, onClose }) => {
   const [messages, setMessages] = useState<{ role: 'user' | 'ai', text: string, image?: string, isSample?: boolean }[]>([
     {
       role: 'ai',
@@ -35,7 +35,6 @@ const ChatBot: React.FC<ChatBotProps> = ({ onClose }) => {
     }
   ]);
   const [enlargedImage, setEnlargedImage] = useState<string | null>(null);
-  const [inputText, setInputText] = useState('');
   const [stagedFile, setStagedFile] = useState<{ data: string, type: string } | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -123,56 +122,18 @@ const ChatBot: React.FC<ChatBotProps> = ({ onClose }) => {
     try {
       if (hint === 'INCOME') {
         const extracted = await topupTransaction(fileData.data, fileData.type);
-        const newTransaction: Transaction = {
-          id: Date.now().toString(),
-          ...extracted
-        };
-        // onNewTransaction(newTransaction);
         setMessages(prev => [...prev, {
           role: 'ai',
           text: `✅ Đã xong! Tôi đã ghi nhận: ${extracted.user_name || 'Giao dịch'}. Số tiền: ${new Intl.NumberFormat('vi-VN').format(extracted.amount)} VNĐ.`
         }]);
       } else {
         const extracted = await processExpenseImage(fileData.data, fileData.type);
-        // await new Promise(resolve => setTimeout(resolve, 3000));
-        //   const extracted = [
-        //     {
-        //         "id": 21,
-        //         "created_at": "2026-01-08T23:34:16.781724+00:00",
-        //         "type": "EXPENSE",
-        //         "amount": 63000,
-        //         "user_id": null,
-        //         "image_url": null,
-        //         "description": "Thiên Food - Bánh Đúc Lá Dứa - Cao Thắng",
-        //         "transaction_date": "2026-01-02T00:00:00",
-        //         "status": "COMPLETED",
-        //         "err_message": null
-        //     },
-        //     {
-        //         "id": 22,
-        //         "created_at": "2026-01-08T23:34:16.781724+00:00",
-        //         "type": "EXPENSE",
-        //         "amount": 272150,
-        //         "user_id": null,
-        //         "image_url": null,
-        //         "description": "Chè Bưởi Vĩnh Long - Tô Hiến Thành",
-        //         "transaction_date": "2025-12-31T00:00:00",
-        //         "status": "COMPLETED",
-        //         "err_message": null
-        //     }
-        // ]
         // extracted can be an array of transactions
         const transactions = Array.isArray(extracted) ? extracted : [extracted];
         const totalAmount = transactions.reduce((sum: number, tx: any) => sum + (tx.amount || 0), 0);
 
         // Prepare messages for each bill
         const billMessages = transactions.map((tx: any, index: number) => {
-          const newTransaction: Transaction = {
-            id: Date.now().toString() + Math.random(),
-            ...tx
-          };
-          // onNewTransaction(newTransaction);
-
           // Create a separate message for each bill
           return {
             role: 'ai' as const,
@@ -190,35 +151,12 @@ const ChatBot: React.FC<ChatBotProps> = ({ onClose }) => {
           }
         ]);
       }
+      onTransactionsCreated?.();
     } catch (err) {
-      setMessages(prev => [...prev, { role: 'ai', text: `❌ ${err.message}` }]);
+      setMessages(prev => [...prev, { role: 'ai', text: `❌ ${getErrorMessage(err, 'Không xử lý được ảnh. Vui lòng thử lại.')}` }]);
     } finally {
       setIsProcessing(false);
     }
-  };
-
-  const handleSendText = async () => {
-    if (!inputText.trim()) return;
-    const text = inputText;
-    setInputText('');
-    setMessages(prev => [...prev, { role: 'user', text }]);
-
-    // Check if it's a food suggestion request
-    if (text.toLowerCase().includes('ăn gì') || text.toLowerCase().includes('gợi ý')) {
-      setIsProcessing(true);
-      const suggestion = await getFoodSuggestion();
-      setMessages(prev => [...prev, { role: 'ai', text: suggestion }]);
-      setIsProcessing(false);
-    } else {
-      setMessages(prev => [...prev, { role: 'ai', text: 'Tôi là AI trích xuất hóa đơn. Hiện tại tôi chưa hỗ trợ trả lời câu hỏi tự do, nhưng bạn có thể hỏi "Hôm nay ăn gì?" nhé!' }]);
-    }
-  };
-
-  const triggerFoodSuggestion = async () => {
-    setIsProcessing(true);
-    const suggestion = await getFoodSuggestion();
-    setMessages(prev => [...prev, { role: 'ai', text: suggestion }]);
-    setIsProcessing(false);
   };
 
   return (
@@ -229,7 +167,7 @@ const ChatBot: React.FC<ChatBotProps> = ({ onClose }) => {
             {/* <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg> */}
-            <img src="https://res.cloudinary.com/dqxrwqict/image/upload/v1767975904/Gemini_Generated_Image_duz4cduz4cduz4cd_ga2zve.png" alt="profile" className="w-full h-10 rounded-full object-cover object-center" />
+            <img src={resizeImage('https://res.cloudinary.com/dqxrwqict/image/upload/v1767975904/Gemini_Generated_Image_duz4cduz4cduz4cd_ga2zve.png', 40)} alt="profile" className="w-full h-10 rounded-full object-cover object-center" />
           </div>
           <div>
             <h3 className="font-bold">APPFUND Assistant</h3>
@@ -329,13 +267,6 @@ const ChatBot: React.FC<ChatBotProps> = ({ onClose }) => {
               </button>
             </div>
             <div className="flex-1 grid grid-cols-2 gap-2">
-              {/* <button 
-              onClick={() => processImage('INCOME')}
-              className="py-2 px-3 bg-blue-600 text-white rounded-xl text-xs font-bold shadow-lg hover:bg-blue-700 transition-all flex items-center justify-center gap-1"
-             >
-               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-               Đóng Quỹ
-             </button> */}
               <button
                 onClick={() => processImage('EXPENSE')}
                 className="py-2 px-3 bg-orange-600 text-white rounded-xl text-xs font-bold shadow-lg hover:bg-orange-700 transition-all flex items-center justify-center gap-1"
@@ -378,28 +309,6 @@ const ChatBot: React.FC<ChatBotProps> = ({ onClose }) => {
             <span className="bg-gradient-to-r from-blue-600 to-orange-500 bg-clip-text text-transparent font-semibold">Tải ảnh hóa đơn tại đây</span>
           </button>
 
-          {/* <input 
-            type="text"
-            placeholder="Nhập tin nhắn hoặc hỏi 'Ăn gì?'..."
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSendText()}
-            className="flex-1 bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-slate-700"
-          /> */}
-
-          {/* <button 
-            onClick={handleSendText}
-            disabled={!inputText.trim()}
-            className={`w-12 h-12 flex items-center justify-center rounded-2xl transition-all shadow-lg ${
-              inputText.trim() 
-                ? 'bg-blue-600 text-white hover:scale-105 active:scale-95' 
-                : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-            }`}
-          >
-            <svg className="w-5 h-5 rotate-90" fill="currentColor" viewBox="0 0 20 20">
-              <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
-            </svg>
-          </button> */}
         </div>
       </div>
     </div >

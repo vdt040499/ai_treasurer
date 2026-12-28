@@ -5,19 +5,22 @@ export enum TransactionType {
   DEBT = 'DEBT'
 }
 
+export interface UserRef {
+  id: number;
+  name: string;
+}
+
 export interface Transaction {
-  id: string;
+  id: string | number;
   type: TransactionType;
   amount: number;
-  date: string;
   transaction_date?: string;
   description: string;
-  category: string;
   food_name?: string | null;
   restaurant_name?: string | null;
   source_url?: string | null;
   image_url?: string | null;
-  user?: Member | null;
+  user?: UserRef | null;
   user_id?: number | null;
   created_at: string;
 }
@@ -25,18 +28,36 @@ export interface Transaction {
 export interface Member {
   id: string;
   name: string;
-  avatar: string;
+  avatar: string | null;
   created_at: string;
   contributions: string[];
-  exempts?: string[];
-  monthly_fee?: number;
-  fee_by_month?: Record<string, number>;
-  debt_amount?: number;
-  debt_description?: string;
+  exempts: string[];
+  monthly_fee: number;
+  /** Fee per month the member has to pay, keyed by YYYY-MM. */
+  fee_by_month: Record<string, number>;
+  /** Zero or negative: -50000 means the member owes 50,000. */
+  debt_amount: number;
+  debt_description: string;
 }
 
-export interface FundStats {
-  totalBalance: number;
-  totalIncome: number;
-  totalExpense: number;
+export interface DashboardStats {
+  total_income: number;
+  total_expense: number;
+  balance: number;
+}
+
+export interface PaidDebt {
+  id: number;
+  amount: number;
+  description: string | null;
+  created_at: string;
+  user: UserRef | null;
+}
+
+export interface DashboardData {
+  year: number;
+  stats: DashboardStats;
+  members: Member[];
+  transactions: Transaction[];
+  paid_debts: PaidDebt[];
 }
