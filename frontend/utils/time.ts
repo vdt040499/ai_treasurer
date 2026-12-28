@@ -1,3 +1,10 @@
+export const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+export const getShortMonth = (index: number) => MONTH_NAMES[index].slice(0, 3);
+
 export const getCurrentYear = () => new Date().getFullYear();
 
 export const getCurrentMonth = () => new Date().getMonth() + 1;
@@ -7,6 +14,17 @@ const monthKey = (year: number, month: number) => `${year}-${String(month).padSt
 /** Current month as YYYY-MM. */
 export const getCurrentMonthKey = () => monthKey(getCurrentYear(), getCurrentMonth());
 
-/** The twelve months of the current year as YYYY-MM. */
-export const getMonths = () =>
-  Array.from({ length: 12 }, (_, index) => monthKey(getCurrentYear(), index + 1));
+/** The twelve months of a year as YYYY-MM. */
+export const getMonths = (year = getCurrentYear()) =>
+  Array.from({ length: 12 }, (_, index) => monthKey(year, index + 1));
+
+/** Position (0-11) of the last month of `year` that has started. */
+export const getLastMonthIndex = (year: number) =>
+  year < getCurrentYear() ? 11 : getCurrentMonth() - 1;
+
+/** Position (0-11) of the month in a YYYY-MM or YYYY-MM-DD... string. */
+export const getMonthIndex = (date: string) => Number(date.slice(5, 7)) - 1;
+
+/** "2026-12-08T00:00:00" -> "8 Dec". Reads the text, so the time zone cannot shift the day. */
+export const formatDay = (date: string) =>
+  `${Number(date.slice(8, 10))} ${getShortMonth(getMonthIndex(date))}`;

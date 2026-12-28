@@ -2,7 +2,6 @@
 export enum TransactionType {
   INCOME = 'INCOME',
   EXPENSE = 'EXPENSE',
-  DEBT = 'DEBT'
 }
 
 export interface UserRef {
@@ -10,11 +9,20 @@ export interface UserRef {
   name: string;
 }
 
+/** What a member's transfer paid for. */
+export interface TransactionEntry {
+  /** FUND: fee for `period_month`. DEBT: pays back a debt, described in `description`. */
+  type: 'FUND' | 'DEBT';
+  amount: number;
+  period_month: string | null;
+  description: string | null;
+}
+
 export interface Transaction {
   id: string | number;
   type: TransactionType;
   amount: number;
-  transaction_date?: string;
+  transaction_date: string;
   description: string;
   food_name?: string | null;
   restaurant_name?: string | null;
@@ -23,6 +31,8 @@ export interface Transaction {
   user?: UserRef | null;
   user_id?: number | null;
   created_at: string;
+  /** Missing until the latest backend/sql/dashboard_performance.sql has been applied. */
+  entries?: TransactionEntry[];
 }
 
 export interface Member {
@@ -46,18 +56,9 @@ export interface DashboardStats {
   balance: number;
 }
 
-export interface PaidDebt {
-  id: number;
-  amount: number;
-  description: string | null;
-  created_at: string;
-  user: UserRef | null;
-}
-
 export interface DashboardData {
   year: number;
   stats: DashboardStats;
   members: Member[];
   transactions: Transaction[];
-  paid_debts: PaidDebt[];
 }
