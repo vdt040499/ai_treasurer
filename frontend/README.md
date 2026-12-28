@@ -1,15 +1,14 @@
 # AI Treasurer Frontend (APPFUND)
 
-The Frontend application is built with **React**, **Vite**, and **TailwindCSS**. It provides an intuitive, user-friendly interface integrated with AI Chatbot and Statistical Dashboard.
+The Frontend application is built with **React**, **Vite**, and **TailwindCSS**. It shows the fund balance, member payments, transactions and the dishes the team orders.
 
 ## 🌟 Key Features
 
-*   **Overview Dashboard:** View fund balance, total income/expenses by month/year.
-*   **AI Chatbot:** Smart data entry via voice or text.
-*   **Member Management:** View contribution lists and payment status for each member.
-*   **Transaction List:** Detailed history with search filters.
-*   **Debt Tracker:** Display debts and payment status.
-*   **Food Statistics:** Separate charts for food expenses.
+*   **Overview:** Fund balance by month, who has not paid yet (with payment links), recent transactions and dish suggestions.
+*   **Members:** The twelve months of each member: paid, not paid or waived.
+*   **Transactions:** History by month, filtered by type and member, with money in and out per month.
+*   **Dishes:** A turning table that picks a dish, and every dish ordered this year.
+*   **Hidden for now:** Bill scanning (AI Chatbot) and the duck race. Switch them on in `config/features.ts`.
 
 ## 🛠️ Frontend Technologies
 
@@ -53,8 +52,11 @@ Open your browser at: [http://localhost:3000](http://localhost:3000)
 
 ```
 frontend/
-├── components/         # UI Components (Dashboard, TransactionList, ChatBot...)
-├── hooks/              # useDashboard: loads, caches and refreshes all page data
+├── components/         # UI components; the four pages are in components/pages
+├── config/             # features.ts: switches for hidden features
+├── data/               # dishes.ts: dish names and their drawings
+├── public/dishes/      # One SVG drawing per dish
+├── hooks/              # useDashboard loads, caches and refreshes all page data
 ├── services/           # API calls
 ├── utils/              # Currency, date, debt and image helpers
 ├── types.ts            # TypeScript interfaces
@@ -66,7 +68,7 @@ frontend/
 ## 🎨 Customization
 
 *   **Tailwind Config:** Edit `tailwind.config.js` to change themes, colors.
-*   **Global Styles:** `index.css` contains global styles (fonts, base styles).
+*   **Global Styles:** `index.css` contains the shared surfaces and all animations.
 
 ## 📦 Build Production
 

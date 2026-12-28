@@ -4,7 +4,7 @@
 
 ## 🌟 Key Features
 
-*   **Smart AI Chatbot:**
+*   **Smart AI Chatbot** (hidden for now, see `frontend/config/features.ts`)**:**
     *   Quickly input transactions via chat (text or voice-to-text).
     *   Automatically extract transaction details from invoice/transfer photos (Bill Scanning).
     *   Ask questions about fund status (e.g., "How much was spent on food this month?", "Who hasn't contributed yet?").
