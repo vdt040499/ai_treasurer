@@ -3,7 +3,7 @@ import { Member } from '../../types';
 import { formatCurrency } from '../../utils/currency';
 import { Debtor } from '../../utils/debts';
 import { joinList } from '../../utils/text';
-import { getLastMonthIndex, getMonths, getShortMonth, MONTH_NAMES } from '../../utils/time';
+import { getLastMonthIndex, getMonthIndex, getMonths, getShortMonth, MONTH_NAMES } from '../../utils/time';
 import Avatar from '../Avatar';
 import PageTitle from '../PageTitle';
 import PayButton, { Payments } from '../PayButton';
@@ -91,6 +91,11 @@ const MembersPage: React.FC<MembersPageProps> = ({ year, members, debtors, payme
         <ul>
           {members.map((member, row) => {
             const debtor = debtorById.get(member.id);
+            // The cells only show this year
+            const earlierUnpaid = (debtor?.unpaidMonths ?? [])
+              .filter(month => month < months[0])
+              .map(month => `${getShortMonth(getMonthIndex(month))} ${month.slice(0, 4)}`)
+              .join(', ');
             const statuses = months.map((month, i) => getStatus(member, month, i > last));
             const named = (status: MonthStatus) => joinList(MONTH_NAMES.filter((_, i) => statuses[i] === status));
             const label = [
@@ -108,6 +113,7 @@ const MembersPage: React.FC<MembersPageProps> = ({ year, members, debtors, payme
                     {member.monthly_fee !== usualFee && (
                       <div className="text-[13px] text-sub">{formatCurrency(member.monthly_fee)} a month</div>
                     )}
+                    {earlierUnpaid && <div className="text-[13px] text-[#A83A0B]">Not paid: {earlierUnpaid}</div>}
                   </div>
                 </div>
                 <div role="img" aria-label={label || 'No fund to pay yet'} className={`${CELLS} max-[860px]:col-span-full max-[860px]:row-start-2`}>

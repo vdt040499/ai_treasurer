@@ -28,3 +28,10 @@ export const getMonthIndex = (date: string) => Number(date.slice(5, 7)) - 1;
 /** "2026-12-08T00:00:00" -> "8 Dec". Reads the text, so the time zone cannot shift the day. */
 export const formatDay = (date: string) =>
   `${Number(date.slice(8, 10))} ${getShortMonth(getMonthIndex(date))}`;
+
+/** "2026-12" -> "December", or "December 2026" once that year is over. */
+export const describeMonth = (month: string) => {
+  const year = month.slice(0, 4);
+  const name = MONTH_NAMES[getMonthIndex(month)];
+  return year === String(getCurrentYear()) ? name : `${name} ${year}`;
+};
