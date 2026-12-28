@@ -1,37 +1,350 @@
 @tailwind base;
 @tailwind components;
 
-body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+body {
+  background: #fff;
+  color: theme('colors.ink');
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid theme('colors.brand');
+  outline-offset: 3px;
+}
+
+/* Shared surfaces */
+.card {
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow:
+    0 0 0 1px rgb(60 40 140 / 0.08),
+    0 30px 60px -18px rgb(70 40 170 / 0.34),
+    0 12px 24px -12px rgb(255 110 80 / 0.25);
+}
+.silk-fill {
+  background: linear-gradient(90deg, #6f8bff, #9a62ff 38%, #f255c4 72%, #ff8446);
+}
+.pill {
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 22px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pill-light {
+  transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.pill-light:hover {
+  transform: translateY(-2px);
+}
+.pill-dark {
+  background: theme('colors.ink');
+  color: #fff;
+  transition: box-shadow 0.25s, width 0.45s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+.pill-dark:hover:not(:disabled) {
+  background: linear-gradient(95deg, #5a48e8, #b32fa6 60%, #c9431b);
+  box-shadow: 0 8px 18px -8px #c24bd8;
+}
+.eat-card {
+  background:
+    radial-gradient(420px 300px at 100% 100%, #ffb98a 0%, rgb(255 185 138 / 0) 100%),
+    radial-gradient(460px 340px at 0% 100%, #e6b9ff 0%, rgb(230 185 255 / 0) 100%),
+    linear-gradient(160deg, #f1efff, #ffe9f3);
+}
+
+/* Ribbon */
+.silk {
+  position: absolute;
+  inset: -26px 0 auto;
+  height: 780px;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(#000 80%, transparent 98%);
+  animation: unfurl 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.silk-swept {
+  mask-image: linear-gradient(#000 45%, transparent 92%);
+}
+.silk-deep {
+  mask-image: linear-gradient(#000 72%, transparent 94%);
+}
+.silk-turn {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 1440px;
+  height: 780px;
+  margin-left: -720px;
+  transition: transform 1.2s cubic-bezier(0.5, 0, 0.15, 1);
+}
+.silk-turn-front, .silk-front { transform-origin: 1000px -60px; }
+.silk-turn-back, .silk-back { transform-origin: 1440px -60px; }
+.silk-swept .silk-turn-front { transform: translate(60px, -150px) rotate(-30deg); }
+.silk-swept .silk-turn-back { transform: translate(40px, -190px) rotate(-24deg); }
+.silk-deep .silk-turn-front { transform: translate(70px, 20px) rotate(5deg) scale(1.12); }
+.silk-front {
+  will-change: transform;
+  animation: silk-front 13s ease-in-out infinite alternate;
+}
+.silk-back {
+  will-change: transform;
+  animation: silk-back 17s ease-in-out infinite alternate;
+}
+@keyframes unfurl {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes silk-front {
+  from { transform: rotate(-1.6deg) scaleX(0.98); }
+  to { transform: rotate(2.4deg) scaleX(1.05); }
+}
+@keyframes silk-back {
+  from { transform: rotate(2deg); }
+  to { transform: rotate(-3deg) scaleY(1.06); }
+}
+
+/* Entrances. Change the element's key to play one again. */
+.rise {
+  animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.swap {
+  animation: swap 0.45s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+}
+.serve {
+  animation: serve 0.75s cubic-bezier(0.2, 1.1, 0.3, 1) backwards;
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(26px); }
+}
+@keyframes swap {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes serve {
+  from { opacity: 0; transform: translateX(70px) rotate(80deg) scale(0.7); }
+}
+
+/* Menu */
+.tab-bar {
+  transform: scaleX(0);
+  transition: transform 0.45s cubic-bezier(0.3, 1, 0.3, 1);
+}
+.tab:hover .tab-bar {
+  transform: scaleX(1);
+  opacity: 0.6;
+}
+.tab[aria-current] .tab-bar {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Balance */
+.reel {
+  transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.2, 1);
+  animation: reel 1.2s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+}
+.chart-wipe {
+  animation: chart-wipe 1.5s cubic-bezier(0.4, 0, 0.2, 1) 0.15s backwards;
+}
+.chart-mark {
+  transition: left 0.3s, top 0.3s, transform 0.3s;
+  transition-timing-function: cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.ping-dot {
+  animation: ping-dot 2.4s ease-out infinite;
+}
+@keyframes reel {
+  from { transform: translateY(0); }
+}
+@keyframes chart-wipe {
+  from { clip-path: inset(-60px 100% -60px -60px); }
+  to { clip-path: inset(-60px); }
+}
+@keyframes ping-dot {
+  from { transform: scale(0.6); opacity: 0.55; }
+  to { transform: scale(2.2); opacity: 0; }
+}
+
+/* Unpaid card. The pointer sets --rx and --ry. */
+.tilt {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.meter {
+  transform-origin: 0 50%;
+  transition: transform 0.8s cubic-bezier(0.3, 0.9, 0.2, 1) 0.15s;
+  animation: meter 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s backwards;
+}
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.55s cubic-bezier(0.3, 0.9, 0.2, 1) 0.9s, opacity 0.35s 0.9s;
+}
+.fold-closed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.tick {
+  stroke-dasharray: 1;
+  animation: tick 0.4s ease-out backwards;
+}
+.confetti {
+  animation: confetti 1s cubic-bezier(0.1, 0.7, 0.3, 1) 0.25s;
+}
+@keyframes meter {
+  from { transform: scaleX(0); }
+}
+@keyframes tick {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes confetti {
+  0% { opacity: 1; transform: translate(-50%, -50%); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%)) rotate(var(--turn)); }
+}
+
+/* Lists */
+.row {
+  transition: padding 0.25s, background 0.25s;
+}
+.row:hover {
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #f4f2ff, #fff5f0);
+}
+.month-cell {
+  animation: month-cell 0.5s cubic-bezier(0.2, 1.2, 0.3, 1) backwards;
+}
+.month-unpaid {
+  background: #fff4ec;
+  box-shadow: inset 0 0 0 1.5px #e8692a;
+}
+.month-waived {
+  background: repeating-linear-gradient(135deg, #cdd2e4 0 1.5px, #f3f4fa 1.5px 6px);
+}
+.bar-up, .bar-down {
+  width: 13px;
+  animation: bar 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+}
+.bar-up {
+  transform-origin: 50% 100%;
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(#a277ff, #5b74ff);
+}
+.bar-down {
+  transform-origin: 50% 0;
+  border-radius: 2px 2px 5px 5px;
+  background: linear-gradient(#ff8446, #f255a8);
+}
+.knob {
+  transition: transform 0.45s cubic-bezier(0.3, 1.1, 0.3, 1);
+}
+@keyframes month-cell {
+  from { opacity: 0; transform: scaleY(0.1); }
+}
+@keyframes bar {
+  from { transform: scaleY(0); }
+}
+
+/* Dishes */
+.orbit {
+  transition: transform 0.8s cubic-bezier(0.3, 1.05, 0.3, 1), opacity 0.5s, visibility 0.8s;
+  will-change: transform;
+}
+.table-top {
+  background: radial-gradient(circle at 35% 25%, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.72) 60%, rgb(244 238 255 / 0.7));
+  box-shadow:
+    0 0 0 1px rgb(90 60 180 / 0.12),
+    0 40px 80px -30px rgb(80 40 170 / 0.5),
+    inset 0 0 0 10px rgb(255 255 255 / 0.55);
+}
+/* One spin of the table; the plates turn back by the same angle to stay upright */
+.table-spin {
+  transition: transform 2.7s cubic-bezier(0.3, 0.05, 0.1, 1);
+}
+.table-idle {
+  animation: table-idle 90s linear infinite;
+}
+.table-idle-back {
+  animation-direction: reverse;
+}
+.table-ring:hover .table-idle {
+  animation-play-state: paused;
+}
+.seat {
+  transition: scale 0.3s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.seat:hover {
+  scale: 1.14;
+  z-index: 2;
+}
+.sway {
+  animation: sway 7s ease-in-out infinite alternate;
+}
+.shake {
+  animation: shake 0.42s ease-in-out infinite;
+}
+.waiting-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #9a62ff, #ff8446);
+  animation: waiting-dot 0.7s ease-in-out infinite alternate;
+}
+.disc {
+  box-shadow: 0 8px 18px -8px rgb(60 40 140 / 0.4);
+  transition: transform 0.6s cubic-bezier(0.2, 1.2, 0.3, 1), box-shadow 0.3s;
+}
+[aria-pressed='true'] > .disc {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 6px #9a62ff;
+}
+.dish:hover .disc {
+  transform: translateY(-6px) rotate(14deg);
+}
+@keyframes table-idle {
+  to { transform: rotate(360deg); }
+}
+@keyframes sway {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(5deg); }
+}
+@keyframes shake {
+  25% { transform: rotate(-3deg) translateY(-3px); }
+  75% { transform: rotate(3deg) translateY(2px); }
+}
+@keyframes waiting-dot {
+  to { transform: translateY(-14px); }
+}
+
+@media (max-width: 1090px) {
+  .silk {
+    height: 430px;
+    opacity: 0.62;
+    mask-image: linear-gradient(#000 35%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Chat bot (hidden, see config/features.ts) */
 .glass {
   background: rgba(255, 255, 255, 0.8);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.3);
 }
-@keyframes blob {
-  0% {
-    transform: translate(0px, 0px) scale(1);
-  }
-  33% {
-    transform: translate(30px, -50px) scale(1.1);
-  }
-  66% {
-    transform: translate(-20px, 20px) scale(0.9);
-  }
-  100% {
-    transform: translate(0px, 0px) scale(1);
-  }
-}
-.animate-blob {
-  animation: blob 7s infinite;
-}
-.animation-delay-2000 {
-  animation-delay: 2s;
-}
-.animation-delay-4000 {
-  animation-delay: 4s;
-}
-/* Duck Race Animation */
+
+/* Duck race (hidden, see config/features.ts) */
 @keyframes duck-waddle {
   0%, 100% { transform: translateY(0) rotate(0deg); }
   25% { transform: translateY(-3px) rotate(-8deg); }

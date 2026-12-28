@@ -1,5 +1,6 @@
 import { Member } from '../types';
-import { getCurrentMonthKey } from './time';
+import { joinList } from './text';
+import { getCurrentMonthKey, getMonthIndex, MONTH_NAMES } from './time';
 
 /** Members who owe money, largest debt first. */
 export const getDebtors = (members: Member[]) => {
@@ -22,3 +23,10 @@ export const getDebtors = (members: Member[]) => {
 };
 
 export type Debtor = ReturnType<typeof getDebtors>[number];
+
+/** "November and December fund, tiền trà sữa" */
+export const describeDebt = ({ unpaidMonths, debt_description }: Debtor) =>
+  [
+    unpaidMonths.length > 0 && `${joinList(unpaidMonths.map(month => MONTH_NAMES[getMonthIndex(month)]))} fund`,
+    debt_description,
+  ].filter(Boolean).join(', ') || 'Debt';
