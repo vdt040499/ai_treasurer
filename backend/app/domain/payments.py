@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
-from app.domain.fees import monthly_fee, next_month
+from app.domain.fees import first_due_month, monthly_fee, next_month
 
 
 @dataclass
@@ -35,7 +35,7 @@ def allocate_payment(
     """
     current_month = f"{today:%Y-%m}"
     allocation = Allocation(remaining=amount)
-    month = next_month(covered_until) if covered_until else f"{today.year}-01"
+    month = next_month(covered_until) if covered_until else first_due_month([], fee_schedules, today.year)
 
     while month <= current_month:
         fee = monthly_fee(fee_schedules, month)

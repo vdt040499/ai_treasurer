@@ -89,9 +89,13 @@ def test_dashboard_totals_cover_all_years(db):
 
 
 def test_dashboard_lists_only_the_requested_year(db):
-    data = dashboard(db)
-    assert [t["id"] for t in data["transactions"]] == [3, 2, 1]
-    assert {e["period_month"] for e in data["entries"]} == {"2026-01"}
+    assert [t["id"] for t in dashboard(db)["transactions"]] == [3, 2, 1]
+
+
+def test_dashboard_entries_include_earlier_years(db):
+    """Otherwise a month left unpaid would be forgotten at New Year."""
+    assert {e["period_month"] for e in dashboard(db)["entries"]} == {"2025-12", "2026-01"}
+    assert {e["period_month"] for e in dashboard(db, 2025)["entries"]} == {"2025-12"}
 
 
 def test_dashboard_hides_inactive_users_and_emails(db):
@@ -119,7 +123,7 @@ def test_dashboard_transactions_say_what_they_paid_for(db):
 
 
 def test_dashboard_with_no_rows_returns_empty_lists(db):
-    data = dashboard(db, 2030)
+    data = dashboard(db, 2020)
     assert data["transactions"] == [] and data["entries"] == []
 
 

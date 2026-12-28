@@ -1,7 +1,7 @@
 import { getPicture, splitDishName } from '../data/dishes';
 import { Transaction, TransactionEntry, TransactionType } from '../types';
 import { joinList } from './text';
-import { getCurrentYear, getMonthIndex, MONTH_NAMES } from './time';
+import { describeMonth } from './time';
 
 export type TransactionKind = 'fund' | 'spending' | 'sponsor';
 
@@ -18,12 +18,6 @@ export interface TransactionItem {
   /** Dish drawing, for spending. */
   picture: string | null;
 }
-
-const describeMonth = (month: string) => {
-  const year = month.slice(0, 4);
-  const name = MONTH_NAMES[getMonthIndex(month)];
-  return year === String(getCurrentYear()) ? name : `${name} ${year}`;
-};
 
 /** "November and December fund, debt: Pizza" */
 const describeEntries = (entries: TransactionEntry[] = []) => {

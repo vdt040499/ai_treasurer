@@ -1,4 +1,4 @@
-from app.domain.fees import first_fee_month, monthly_fee, months_between, next_month
+from app.domain.fees import first_due_month, monthly_fee, months_between, next_month
 
 
 def schedule(fee, start, end=None, created_at="2026-01-01", id=1):
@@ -37,6 +37,11 @@ def test_zero_fee_is_respected():
     assert monthly_fee([schedule(0, "2026-01")], "2026-01") == 0
 
 
-def test_first_fee_month():
-    assert first_fee_month([]) is None
-    assert first_fee_month([schedule(1, "2026-06"), schedule(1, "2026-04")]) == "2026-04"
+def test_first_due_month_is_the_earliest_record():
+    schedules = [schedule(1, "2026-06"), schedule(1, "2026-04")]
+    assert first_due_month([], schedules, 2027) == "2026-04"
+    assert first_due_month(["2026-05", "2026-02"], schedules, 2027) == "2026-02"
+
+
+def test_first_due_month_without_any_record_is_january():
+    assert first_due_month([], [], 2027) == "2027-01"

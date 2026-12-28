@@ -43,7 +43,7 @@ export interface Member {
   contributions: string[];
   exempts: string[];
   monthly_fee: number;
-  /** Fee per month the member has to pay, keyed by YYYY-MM. */
+  /** Fee per month the member has to pay, keyed by YYYY-MM. Includes earlier years. */
   fee_by_month: Record<string, number>;
   /** Zero or negative: -50000 means the member owes 50,000. */
   debt_amount: number;
