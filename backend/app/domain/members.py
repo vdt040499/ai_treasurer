@@ -4,7 +4,7 @@ from datetime import date
 from typing import Any
 
 from app.constants import ADMIN_USER_ID
-from app.domain.fees import first_fee_month, monthly_fee, months_between
+from app.domain.fees import first_due_month, monthly_fee, months_between
 
 Row = dict[str, Any]
 
@@ -26,7 +26,8 @@ def build_member_summaries(
 ) -> list[Row]:
     """
     Args:
-        entries: FUND and EXEMPT transaction entries of the given year.
+        entries: FUND and EXEMPT transaction entries up to the end of the given year. Earlier
+            years are needed because a month stays owed until it is paid.
         unpaid_debts: unpaid debts, oldest first. A member can have several.
     """
     entries_by_user = _group_by_user(entries)
@@ -58,7 +59,7 @@ def _summarize(
         elif entry["type"] == "EXEMPT":
             exempts.append(entry["period_month"])
 
-    start_month = max(f"{year}-01", first_fee_month(schedules) or "")
+    start_month = first_due_month([*paid_by_month, *exempts], schedules, year)
     fee_by_month = {m: monthly_fee(schedules, m) for m in months_between(start_month, end_month)}
 
     contributions = []

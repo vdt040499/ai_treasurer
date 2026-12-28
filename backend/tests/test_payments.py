@@ -1,5 +1,9 @@
 from datetime import date
 
+import pytest
+
+from app.domain.fees import monthly_fee, months_between
+from app.domain.members import build_member_summaries
 from app.domain.payments import allocate_payment
 
 TODAY = date(2026, 3, 15)
@@ -59,3 +63,28 @@ def test_zero_fee_months_are_recorded_without_using_money():
 def test_december_surplus_rolls_into_next_year():
     result = allocate(200_000, covered_until="2026-12", today=date(2026, 12, 28))
     assert result.entries == [fund("2027-01")]
+
+
+def test_first_payment_starts_at_the_first_fee_month():
+    fees = [{"id": 1, "monthly_fee": 100_000, "effective_from_month": "2026-03",
+             "effective_to_month": None, "created_at": "2026-01-01"}]
+    assert allocate(100_000, covered_until=None, fees=fees).entries == [fund("2026-03", 100_000)]
+
+
+@pytest.mark.parametrize("last_paid", [None, "2026-10", "2026-11", "2026-12", "2027-01"])
+@pytest.mark.parametrize("fee_from", [None, "2026-10", "2027-01"])
+def test_paying_the_amount_shown_clears_it(last_paid, fee_from):
+    """The dashboard and the payment split must agree on which months are open."""
+    today = date(2027, 1, 2)
+    fees = [{"id": 1, "user_id": 1, "monthly_fee": 100_000, "effective_from_month": fee_from,
+             "effective_to_month": None, "created_at": "2026-01-01"}] if fee_from else []
+    member = {"id": 1, "name": "U1", "avatar": None, "created_at": "2026-01-05"}
+    paid_months = months_between("2026-09", last_paid) if last_paid else []
+    entries = [{"user_id": 1, **fund(month, monthly_fee(fees, month))} for month in paid_months]
+
+    def owed(entries):
+        return -build_member_summaries([member], entries, [], fees, today.year, today)[0]["debt_amount"]
+
+    payment = allocate(owed(entries), covered_until=last_paid, fees=fees, today=today)
+    assert payment.remaining == 0
+    assert owed([*entries, *({"user_id": 1, **e} for e in payment.entries)]) == 0

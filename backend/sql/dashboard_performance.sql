@@ -59,7 +59,8 @@ as $$
       )), '[]')
       from public.transaction_entries
       where type in ('FUND', 'EXEMPT')
-        and period_month between p_year || '-01' and p_year || '-12'
+        -- Earlier years too: a month stays owed until it is paid
+        and period_month <= p_year || '-12'
     ),
     'fee_schedules', (
       select coalesce(jsonb_agg(to_jsonb(s) - 'note'), '[]')
