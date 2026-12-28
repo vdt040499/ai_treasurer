@@ -33,7 +33,6 @@
 ### Frontend
 *   **React (Vite):** Modern, high-speed UI library.
 *   **TailwindCSS:** Flexible styling system.
-*   **Recharts:** Charting library for statistics.
 *   **TypeScript:** Ensures code reliability.
 
 ## 🚀 Installation & Setup
