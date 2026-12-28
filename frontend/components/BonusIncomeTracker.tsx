@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { memo, useMemo } from 'react';
 import { Transaction } from '../types';
+import { formatCurrency } from '../utils/currency';
 import { getMonths } from '../utils/time';
 
 interface BonusIncomeTrackerProps {
@@ -47,9 +48,6 @@ const BonusIncomeTracker: React.FC<BonusIncomeTrackerProps> = ({
       return totals;
     }, {});
   }, [transactions]);
-
-  const formatCurrency = (val: number) =>
-    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
 
   return (
     <div className="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
@@ -139,4 +137,4 @@ const BonusIncomeTracker: React.FC<BonusIncomeTrackerProps> = ({
   );
 };
 
-export default BonusIncomeTracker;
+export default memo(BonusIncomeTracker);

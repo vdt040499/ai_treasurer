@@ -1,11 +1,14 @@
 """AI router endpoints."""
+from functools import lru_cache
+
 from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
 from pydantic import BaseModel
 from app.services import GeminiService
 
 router = APIRouter()
 
-# Dependency injection for service
+# One shared instance, so the Gemini connection is reused between requests
+@lru_cache
 def get_gemini_service() -> GeminiService:
     """Get GeminiService instance."""
     return GeminiService()
@@ -15,7 +18,7 @@ class ChatRequest(BaseModel):
     message: str
 
 @router.post("/chat")
-async def chat(
+def chat(
     request: ChatRequest,
     service: GeminiService = Depends(get_gemini_service)
 ):

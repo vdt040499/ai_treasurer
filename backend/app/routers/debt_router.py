@@ -12,7 +12,7 @@ def get_debt_service() -> DebtService:
     return DebtService()
 
 @router.get("/", response_model=List[Dict[str, Any]])
-async def get_debts(
+def get_debts(
     user_id: Optional[int] = Query(None, description="Filter by user_id"),
     is_fully_paid: Optional[bool] = Query(None, description="Filter by is_fully_paid status"),
     service: DebtService = Depends(get_debt_service)

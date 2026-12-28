@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from app.models import Transaction, TransactionCreate, TransactionFilters
 from app.services import TransactionService
+from app.services.dashboard_service import get_dashboard
 
 router = APIRouter()
 
@@ -13,7 +14,7 @@ def get_transaction_service() -> TransactionService:
     return TransactionService()
 
 @router.get("/", response_model=list[Transaction])
-async def get_transactions(
+def get_transactions(
     filters: TransactionFilters = Depends(),
     service: TransactionService = Depends(get_transaction_service)
 ):
@@ -41,7 +42,7 @@ async def get_transactions(
         raise HTTPException(status_code=500, detail=f"Failed to fetch transactions: {str(e)}")
 
 @router.post("/", response_model=Transaction)
-async def create_transaction(
+def create_transaction(
     transaction: TransactionCreate,
     service: TransactionService = Depends(get_transaction_service)
 ):
@@ -66,7 +67,7 @@ async def create_transaction(
         raise HTTPException(status_code=500, detail=f"Failed to create transaction: {str(e)}")
 
 @router.get("/get-all-incomes", response_model=List[Dict[str, Any]])
-async def get_all_incomes(
+def get_all_incomes(
     filters: TransactionFilters = Depends(),
     service: TransactionService = Depends(get_transaction_service)
 ):
@@ -89,19 +90,14 @@ async def get_all_incomes(
         raise HTTPException(status_code=500, detail=f"Failed to fetch incomes: {str(e)}")
 
 @router.get("/dashboard-stats", response_model=Dict[str, Any])
-async def get_dashboard_stats(
-    service: TransactionService = Depends(get_transaction_service)
-):
+def get_dashboard_stats():
     """
-    Get dashboard statistics.
+    Get dashboard statistics. Superseded by GET /api/dashboard.
     
-    Args:
-        service: TransactionService instance
-        
     Returns:
         Dict with total_income, total_expense, and balance
     """
     try:
-        return service.get_dashboard_stats()
+        return get_dashboard()["stats"]
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch dashboard stats: {str(e)}")

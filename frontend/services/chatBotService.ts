@@ -1,12 +1,4 @@
-import axios from 'axios';
-
-// Get API URL from environment or use default
-const getApiUrl = (): string => {
-  const metaEnv = (import.meta as any).env as Record<string, string | undefined>;
-  return metaEnv?.VITE_API_URL || (process.env as any).API_URL || 'http://localhost:8000';
-};
-
-const API_URL = getApiUrl();
+import { api } from './api';
 
 /**
  * Convert base64 string to File object
@@ -39,16 +31,7 @@ export const topupTransaction = async (base64Data: string, mimeType: string = 'i
   const formData = new FormData();
   formData.append('file', file);
   
-  // Send as multipart/form-data
-  const response = await axios.post(
-    `${API_URL}/api/ai/process-income-image`,
-    formData,
-    {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    }
-  );
+  const response = await api.post('/ai/process-income-image', formData);
   
   return response.data;
 };
@@ -64,16 +47,7 @@ export const processExpenseImage = async (base64Data: string, mimeType: string =
   const formData = new FormData();
   formData.append('file', file);
   
-  // Send as multipart/form-data
-  const response = await axios.post(
-    `${API_URL}/api/ai/process-expense-image`,
-    formData,
-    {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    }
-  );
+  const response = await api.post('/ai/process-expense-image', formData);
   
   return response.data;
-};  
+};

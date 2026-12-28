@@ -1,24 +1,26 @@
 
-import React from 'react';
+import React, { memo } from 'react';
 import { Member } from '../types';
-import { getMonths } from '../utils/time';
+import { resizeImage } from '../utils/images';
+import { getCurrentMonthKey, getCurrentYear, getMonths } from '../utils/time';
 
 interface MemberStatusProps {
   members: Member[];
+  /** When the data was loaded, in epoch milliseconds. */
+  updatedAt: number | null;
   isLoading?: boolean;
 }
 
 const MONTHS = getMonths();
 
-const MemberStatus: React.FC<MemberStatusProps> = ({ members, isLoading = false }) => {
-  const now = new Date();
-  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+const MemberStatus: React.FC<MemberStatusProps> = ({ members, updatedAt, isLoading = false }) => {
+  const currentMonth = getCurrentMonthKey();
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-        <h3 className="font-semibold text-slate-800">Theo dõi đóng quỹ 2026</h3>
-        <span className="text-xs text-slate-500 font-medium">Cập nhật lúc: {new Date().toLocaleTimeString()}</span>
+        <h3 className="font-semibold text-slate-800">Theo dõi đóng quỹ {getCurrentYear()}</h3>
+        <span className="text-xs text-slate-500 font-medium">Cập nhật lúc: {updatedAt ? new Date(updatedAt).toLocaleString('vi-VN') : '--'}</span>
       </div>
       {isLoading ? (
         <div className="p-12 flex flex-col items-center justify-center">
@@ -51,7 +53,7 @@ const MemberStatus: React.FC<MemberStatusProps> = ({ members, isLoading = false 
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         {member.avatar ? (
-                          <img src={member.avatar} alt={member.name} className="w-8 h-8 rounded-full border border-slate-200" />
+                          <img src={resizeImage(member.avatar, 32)} alt={member.name} loading="lazy" className="w-8 h-8 rounded-full border border-slate-200" />
                         ) : (
                           <div className="w-8 h-8 rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
                             <span className="text-xs font-semibold text-slate-500">
@@ -63,9 +65,9 @@ const MemberStatus: React.FC<MemberStatusProps> = ({ members, isLoading = false 
                       </div>
                     </td>
                     {MONTHS.map(m => {
-                      const hasPaid = member.contributions?.includes(m) || false;
-                      const hasExempt = member.exempts?.includes(m) || false;
-                      const hasObligation = member.fee_by_month ? member.fee_by_month[m] !== undefined : true;
+                      const hasPaid = member.contributions.includes(m);
+                      const hasExempt = member.exempts.includes(m);
+                      const hasObligation = member.fee_by_month[m] !== undefined;
                       const isDebtMonth = hasObligation && m <= currentMonth && !hasPaid && !hasExempt;
 
                       return (
@@ -110,4 +112,4 @@ const MemberStatus: React.FC<MemberStatusProps> = ({ members, isLoading = false 
   );
 };
 
-export default MemberStatus;
+export default memo(MemberStatus);

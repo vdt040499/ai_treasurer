@@ -1,48 +1,23 @@
 
-import React, { useMemo, useState } from 'react';
-import { Member, Transaction } from '../types';
-import { MONTHS } from '../constants';
-import { getCurrentMonth } from '../utils/time';
+import React, { memo, useState } from 'react';
+import { getErrorMessage } from '../services/api';
 import { createPaymentLink } from '../services/paymentService';
+import { formatCurrency } from '../utils/currency';
+import { Debtor } from '../utils/debts';
+import { resizeImage } from '../utils/images';
+import { getCurrentMonth } from '../utils/time';
 
 interface DebtTrackerProps {
-  members: Member[];
-  transactions: Transaction[];
+  debtors: Debtor[];
+  /** Amounts from an earlier visit may already be paid, so paying waits for live data. */
+  canPay: boolean;
   isLoading?: boolean;
 }
 
-const DebtTracker: React.FC<DebtTrackerProps> = ({ members, isLoading = false }) => {
-  const now = new Date();
-  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+const DebtTracker: React.FC<DebtTrackerProps> = ({ debtors, canPay, isLoading = false }) => {
   const [processingPayment, setProcessingPayment] = useState<string | null>(null);
 
-  const debts = useMemo(() => {
-    return members.map(member => {
-      const obligationMonths = member.fee_by_month
-        ? Object.keys(member.fee_by_month).sort()
-        : MONTHS.filter(m => m <= currentMonth);
-      const unpaidMonths = obligationMonths.filter(m => (
-        m <= currentMonth
-        && !member.contributions.includes(m)
-        && !member.exempts?.includes(m)
-      ));
-
-      const totalDebt = -member.debt_amount;
-      const debtDescription = member.debt_description;
-
-      return {
-        ...member,
-        unpaidMonths,
-        totalDebt,
-        debtDescription
-      };
-    }).filter(d => d.totalDebt > 0).sort((a, b) => b.totalDebt - a.totalDebt);
-  }, [members, currentMonth]);
-
-  const formatCurrency = (val: number) =>
-    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
-
-  const handlePayment = async (debtor: any) => {
+  const handlePayment = async (debtor: Debtor) => {
     try {
       setProcessingPayment(debtor.id);
 
@@ -57,12 +32,9 @@ const DebtTracker: React.FC<DebtTrackerProps> = ({ members, isLoading = false })
       // Mở cửa sổ mới để thanh toán PayOS
       window.open(response.checkoutUrl, '_blank');
 
-      // Hoặc redirect trực tiếp:
-      // window.location.href = response.checkoutUrl;
-
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error creating payment link:', error);
-      alert(error.response?.data?.detail || 'Có lỗi xảy ra khi tạo link thanh toán. Vui lòng thử lại.');
+      alert(getErrorMessage(error, 'Có lỗi xảy ra khi tạo link thanh toán. Vui lòng thử lại.'));
     } finally {
       setProcessingPayment(null);
     }
@@ -90,18 +62,18 @@ const DebtTracker: React.FC<DebtTrackerProps> = ({ members, isLoading = false })
         </div>
       ) : (
         <div className="divide-y divide-slate-100">
-          {debts.length > 0 ? debts.map(debtor => (
+          {debtors.length > 0 ? debtors.map(debtor => (
             <div key={debtor.id} className="p-4 hover:bg-slate-50 transition-colors">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-4 flex-1">
-                  <img src={debtor.avatar} alt={debtor.name} className="w-12 h-12 rounded-full border-2 border-white shadow-sm" />
+                  <img src={resizeImage(debtor.avatar || '', 48)} alt={debtor.name} className="w-12 h-12 rounded-full border-2 border-white shadow-sm" />
                   <div className="flex-1">
                     <h4 className="font-bold text-slate-800">{debtor.name}</h4>
                     <p className="text-xs text-slate-500">
                       {[
                         debtor.unpaidMonths.length > 0
                           && `Quỹ tháng ${debtor.unpaidMonths.map(m => m.split('-')[1]).join(', ')}`,
-                        debtor.debtDescription && `tiền ${debtor.debtDescription}`,
+                        debtor.debt_description && `tiền ${debtor.debt_description}`,
                       ].filter(Boolean).reduce((text, part) => text ? `${text} và ${part}` : `Thiếu ${part}`, '')}
                     </p>
                   </div>
@@ -110,7 +82,8 @@ const DebtTracker: React.FC<DebtTrackerProps> = ({ members, isLoading = false })
                   <div className="text-orange-600 font-black text-lg">{formatCurrency(debtor.totalDebt)}</div>
                   <button
                     onClick={() => handlePayment(debtor)}
-                    disabled={processingPayment === debtor.id}
+                    disabled={!canPay || processingPayment === debtor.id}
+                    title={canPay ? undefined : 'Đang cập nhật số tiền mới nhất...'}
                     className="py-1.5 px-3 bg-gradient-to-r from-blue-600 to-orange-500 hover:from-blue-700 hover:to-orange-600 text-white font-semibold text-xs rounded-lg transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 whitespace-nowrap"
                   >
                     {processingPayment === debtor.id ? (
@@ -144,4 +117,4 @@ const DebtTracker: React.FC<DebtTrackerProps> = ({ members, isLoading = false })
   );
 };
 
-export default DebtTracker;
+export default memo(DebtTracker);

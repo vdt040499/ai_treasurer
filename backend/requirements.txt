@@ -3,6 +3,7 @@ uvicorn
 python-multipart
 python-dotenv
 google-genai
-supabase
+supabase>=2.34
+httpx
 pydantic>=2.11.7
 payos

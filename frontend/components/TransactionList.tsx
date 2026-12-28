@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import { Transaction, TransactionType, Member } from '../types';
+import { formatCurrency } from '../utils/currency';
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -10,9 +11,6 @@ interface TransactionListProps {
 const TransactionList: React.FC<TransactionListProps> = ({ transactions, members = [], isLoading = false }) => {
   const [selectedUserId, setSelectedUserId] = useState<string>('all');
   
-  const formatCurrency = (val: number) => 
-    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
-
   // Filter transactions by selected user and exclude EXPENSE
   const filteredTransactions = useMemo(() => {
     // First filter out EXPENSE transactions
@@ -23,7 +21,7 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, members
     }
     return nonExpenseTransactions.filter(t => {
       // Check both user_id (if transaction has it) and user?.id
-      const userId = (t as any).user_id || t.user?.id;
+      const userId = t.user_id || t.user?.id;
       return String(userId) === String(selectedUserId);
     });
   }, [transactions, selectedUserId]);
@@ -201,4 +199,4 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, members
   ));
 };
 
-export default TransactionList;
+export default memo(TransactionList);

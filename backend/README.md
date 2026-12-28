@@ -74,6 +74,22 @@ DEBUG=True
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
+### 5. Database Migrations
+
+Run the files in `sql/` in the Supabase SQL editor, in this order: `food_expense_metadata.sql`, `member_fee_schedules.sql`, `dashboard_performance.sql`. The API needs the functions from the last one.
+
+### 6. Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest                                        # fee, debt and payment rules
+pytest tests/test_payments.py -k debts        # a subset
+
+# SQL functions, against a throwaway local Postgres (the tests wipe it)
+docker run --rm -d --name aft-pg -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:17
+TEST_DATABASE_URL=postgresql://postgres:test@127.0.0.1:55432/postgres pytest
+```
+
 ## 📚 API Documentation
 
 After starting the server, access:
@@ -84,13 +100,14 @@ After starting the server, access:
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
+| **Dashboard** | `/api/dashboard?year=2026` | Stats, members, transactions and paid debts in one response |
 | **AI** | `/api/chat` | Chat with AI to create transaction from text |
 | **AI** | `/api/ai/process-income-image` | Upload image to extract transaction |
 | **Transaction** | `/api/transactions/` | Get list of transactions (supports filters) |
 | **Transaction** | `/api/transactions/` | Create new transaction (manual) |
 | **Debt** | `/api/debts/` | Get list of debts |
-| **Debt** | `/api/debts/{id}/pay` | Update debt status to paid |
-| **Payment** | `/api/payments/create` | Create PayOS payment link |
+| **Payment** | `/api/payments/create-link` | Create PayOS payment link |
+| **Payment** | `/api/payments/webhook` | PayOS calls this when an order is paid |
 
 ## 🐛 Common Troubleshooting
 

@@ -16,9 +16,7 @@ The Frontend application is built with **React**, **Vite**, and **TailwindCSS**.
 *   **React (w/ TypeScript):** Core UI library.
 *   **Vite:** Super-fast build tool.
 *   **TailwindCSS:** Utility-first CSS framework.
-*   **Recharts:** Powerful charting library.
 *   **Axios:** HTTP request handler.
-*   **Google GenAI SDK:** Direct Gemini AI integration (if client-side processing is needed).
 
 ## 🚀 Installation & Run
 
@@ -34,16 +32,13 @@ npm install
 # Or use yarn: yarn install
 ```
 
-### 3. Configure Environment Variables (.env.local)
+### 3. Configure Environment Variables (.env)
 
-Create a `.env.local` file if needed (e.g., API URL, Client-side Google AI Key):
+Create a `.env` file if the backend is not at the default address. Never put secrets here: everything the frontend uses is visible to visitors.
 
 ```env
 # Backend API URL (Default is http://localhost:8000)
-VITE_API_URL=http://localhost:8000
-
-# Google Gemini API Key (If using client-side AI)
-# VITE_GEMINI_API_KEY=your_gemini_api_key
+API_URL=http://localhost:8000
 ```
 
 ### 4. Run Development Server
@@ -52,20 +47,19 @@ VITE_API_URL=http://localhost:8000
 npm run dev
 ```
 
-Open your browser at: [http://localhost:5173](http://localhost:5173)
+Open your browser at: [http://localhost:3000](http://localhost:3000)
 
 ## 📂 Project Structure
 
 ```
 frontend/
-├── src/
-│   ├── components/     # UI Components (Dashboard, TransactionList, ChatBot...)
-│   ├── services/       # API Calls (axios configs)
-│   ├── utils/          # Utility functions (currency formatting, date)
-│   ├── types.ts        # TypeScript interfaces
-│   ├── App.tsx         # Main Component
-│   └── main.tsx        # Entry point
-├── public/             # Static assets
+├── components/         # UI Components (Dashboard, TransactionList, ChatBot...)
+├── hooks/              # useDashboard: loads, caches and refreshes all page data
+├── services/           # API calls
+├── utils/              # Currency, date, debt and image helpers
+├── types.ts            # TypeScript interfaces
+├── App.tsx             # Main Component
+├── index.tsx           # Entry point
 └── package.json        # Dependencies & Scripts
 ```
 

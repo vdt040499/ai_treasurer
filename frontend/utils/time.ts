@@ -1,18 +1,12 @@
-const getCurrentYear = () => {
-  return new Date().getFullYear();
-};
+export const getCurrentYear = () => new Date().getFullYear();
 
-const getCurrentMonth = () => {
-  return new Date().getMonth() + 1;
-};
+export const getCurrentMonth = () => new Date().getMonth() + 1;
 
-const getMonths = () => {
-  const currentYear = new Date().getFullYear();
-  const months = [];
-  for (let i = 1; i <= 12; i++) {
-    months.push(`${currentYear}-${String(i).padStart(2, '0')}`);
-  }
-  return months;
-}
+const monthKey = (year: number, month: number) => `${year}-${String(month).padStart(2, '0')}`;
 
-export { getCurrentYear, getCurrentMonth, getMonths };
+/** Current month as YYYY-MM. */
+export const getCurrentMonthKey = () => monthKey(getCurrentYear(), getCurrentMonth());
+
+/** The twelve months of the current year as YYYY-MM. */
+export const getMonths = () =>
+  Array.from({ length: 12 }, (_, index) => monthKey(getCurrentYear(), index + 1));
