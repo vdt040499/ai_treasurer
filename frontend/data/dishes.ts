@@ -1,4 +1,4 @@
-import { Transaction, TransactionType } from '../types';
+import { DashboardData, DishOrder, TransactionType } from '../types';
 import { normalizeText } from '../utils/text';
 import { formatDay } from '../utils/time';
 
@@ -48,7 +48,7 @@ export interface Dish {
   id: string;
   name: string;
   picture: string;
-  /** Times ordered this year. */
+  /** Times ordered, in all years. */
   count: number;
   lastDate: string | null;
   shop: string;
@@ -74,27 +74,29 @@ export const getPicture = (dishName: string) => {
 export const getPictureUrl = (picture: string) => `/dishes/${picture}.svg`;
 
 /** Expenses are written as "Dish" with a separate shop, or as "Dish - Shop". */
-export const splitDishName = ({ food_name, restaurant_name, description }: Transaction) => {
+export const splitDishName = ({ food_name, restaurant_name, description }: DishOrder) => {
   const [name, ...rest] = (food_name?.trim() || description || '').split(' - ');
   return { name: name.trim() || 'Spending', shop: restaurant_name?.trim() || rest.join(' - ').trim() };
 };
 
-/** Every dish ordered in the given transactions, most ordered first. */
-export const getDishes = (transactions: Transaction[]): Dish[] => {
-  const dishes = new Map<string, Dish>();
-  const newestFirst = transactions
-    .filter(transaction => transaction.type === TransactionType.EXPENSE)
-    .sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
+/** Orders of all years, or of this year while the backend does not send the others yet. */
+export const getDishOrders = ({ dish_orders, transactions }: DashboardData): DishOrder[] =>
+  dish_orders ?? transactions.filter(({ type }) => type === TransactionType.EXPENSE);
 
-  for (const transaction of newestFirst) {
-    const { name, shop } = splitDishName(transaction);
+/** Every dish in the given orders, most ordered first. */
+export const getDishes = (orders: DishOrder[]): Dish[] => {
+  const dishes = new Map<string, Dish>();
+  const newestFirst = [...orders].sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
+
+  for (const order of newestFirst) {
+    const { name, shop } = splitDishName(order);
     const known = byName.get(normalizeText(name));
     const picture = known?.id ?? getPicture(name);
     // Without a dish name or a matching drawing it is something else, such as a party
-    if (!transaction.food_name && picture === NO_PICTURE) continue;
+    if (!order.food_name && picture === NO_PICTURE) continue;
 
     const id = known?.id ?? normalizeText(name);
-    const url = transaction.source_url?.startsWith('https://') ? transaction.source_url : null;
+    const url = order.source_url?.startsWith('https://') ? order.source_url : null;
     const dish = dishes.get(id);
     if (dish) {
       dish.count++;
@@ -102,14 +104,14 @@ export const getDishes = (transactions: Transaction[]): Dish[] => {
       dish.url ??= url;
     } else {
       dishes.set(id, {
-        id, name: known?.name ?? name, picture, count: 1, lastDate: transaction.transaction_date, shop, url,
+        id, name: known?.name ?? name, picture, count: 1, lastDate: order.transaction_date, shop, url,
       });
     }
   }
   return [...dishes.values()].sort((a, b) => b.count - a.count);
 };
 
-/** Adds known dishes when only a few were ordered, as in the first weeks of a year. */
+/** Adds known dishes while only a few have been ordered. */
 export const fillChoices = (dishes: Dish[]): Dish[] => {
   const missing = CATALOGUE
     .filter(({ id }) => !dishes.some(dish => dish.id === id))
@@ -127,13 +129,13 @@ export const getSuggestions = (choices: Dish[]): Suggestion[] => {
   const forgotten = choices.slice(3).sort(compareLastDate).slice(0, 3);
   return favourites.flatMap((dish, i) => [
     { dish, reason: dish.count > 1 ? 'Team favourite' : 'Worth a try' },
-    { dish: forgotten[i], reason: forgotten[i].count > 0 ? 'Not for a while' : 'Not yet this year' },
+    { dish: forgotten[i], reason: forgotten[i].count > 0 ? 'Not for a while' : 'Not tried yet' },
   ]);
 };
 
-/** "Ordered 5 times, last on 8 Dec" */
+/** "Ordered 5 times, last on 8 Dec", with the year if it is over */
 export const describeOrders = ({ count, lastDate }: Dish) => {
-  if (!lastDate) return 'Not ordered yet this year';
+  if (!lastDate) return 'Not ordered yet';
   const times = count === 1 ? 'once' : count === 2 ? 'twice' : `${count} times`;
   return `Ordered ${times}, last on ${formatDay(lastDate)}`;
 };

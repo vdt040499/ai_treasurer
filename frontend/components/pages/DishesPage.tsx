@@ -19,8 +19,7 @@ const pickRing = (choices: Dish[], chosenId: string) => {
 };
 
 interface DishesPageProps {
-  year: number;
-  /** Dishes ordered this year, most ordered first. */
+  /** Every dish ordered so far, most ordered first. */
   dishes: Dish[];
   /** The same, filled up with known dishes when there are only a few. */
   choices: Dish[];
@@ -28,7 +27,7 @@ interface DishesPageProps {
   openedId: string | null;
 }
 
-const DishesPage: React.FC<DishesPageProps> = ({ year, dishes, choices, openedId }) => {
+const DishesPage: React.FC<DishesPageProps> = ({ dishes, choices, openedId }) => {
   const [chosenId, setChosenId] = useState(openedId ?? choices[0].id);
   const [ringIds, setRingIds] = useState(() => pickRing(choices, chosenId));
   const [angle, setAngle] = useState(0);
@@ -132,7 +131,7 @@ const DishesPage: React.FC<DishesPageProps> = ({ year, dishes, choices, openedId
         <section className="pb-[72px]">
           <div className="flex flex-wrap justify-between items-center gap-3.5 mb-[26px]">
             <h2 className="text-[22px] font-semibold tracking-[-0.02em]">
-              Everything we ordered in {year}
+              Everything we ordered
               <span className="ml-2 max-[860px]:block max-[860px]:ml-0 max-[860px]:mt-0.5 text-[15px] font-normal tracking-normal text-sub">
                 {dishes.length} {dishes.length === 1 ? 'dish' : 'dishes'}
               </span>
@@ -159,7 +158,13 @@ const DishesPage: React.FC<DishesPageProps> = ({ year, dishes, choices, openedId
                 </span>
                 <span lang="vi" className="block text-[15px] font-semibold leading-[1.35] text-balance">{dish.name}</span>
                 <span className="block mt-0.5 text-sm text-sub tabular-nums">
-                  {dish.count === 1 ? '1 time' : `${dish.count} times`}{dish.lastDate && ` · ${formatDay(dish.lastDate)}`}
+                  {dish.count === 1 ? '1 time' : `${dish.count} times`}
+                  {dish.lastDate && (
+                    <>
+                      <span className="max-[480px]:hidden"> · </span>
+                      <span className="whitespace-nowrap max-[480px]:block">{formatDay(dish.lastDate)}</span>
+                    </>
+                  )}
                 </span>
               </button>
             ))}

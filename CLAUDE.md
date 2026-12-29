@@ -50,7 +50,7 @@ The SQL tests need a throwaway local Postgres 17 and wipe its `public` schema. T
 - **Frontend:** `hooks/useDashboard.ts` is the only place that loads page data. It shows the copy in `localStorage` first (the backend host sleeps when idle), then live data, and polls every 60 s. `isFresh` is false while showing the saved copy, and paying is disabled until it is true. If the response shape changes, bump the version in `cacheKey`. Source lives directly in `frontend/` (no `src/`), and `@/` maps to that folder.
 - **Pages:** four pages in `components/pages/`, chosen by the URL hash (`hooks/useView.ts`). `App.tsx` derives everything they show from the one dashboard response.
 - **Monthly balance chart:** `utils/monthFlow.ts` works backwards from `stats.balance`, so the last point always equals the balance shown. It needs `entries` on each transaction (from `get_dashboard`) to leave debt repayments out; without them the charts are not shown.
-- **Dishes:** `data/dishes.ts` maps the spellings in the expense list to drawings in `public/dishes/<id>.svg`. To add a dish, add the SVG (200x200) and a catalogue line. Unknown dishes get `plate.svg`.
+- **Dishes:** `data/dishes.ts` maps the spellings in the expense list to drawings in `public/dishes/<id>.svg`. To add a dish, add the SVG (200x200) and a catalogue line. Unknown dishes get `plate.svg`. Counts and suggestions use `dish_orders` (expenses of all years), while `transactions` only covers the requested year.
 - **Hidden features:** bill scanning and the duck race are switched off in `config/features.ts`, not removed. While bill scanning is off, the web app has no way to record an expense.
 
 ## Gotchas

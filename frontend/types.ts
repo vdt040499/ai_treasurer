@@ -35,6 +35,11 @@ export interface Transaction {
   entries?: TransactionEntry[];
 }
 
+/** An expense that may be a dish. */
+export type DishOrder = Pick<
+  Transaction, 'description' | 'food_name' | 'restaurant_name' | 'source_url' | 'transaction_date'
+>;
+
 export interface Member {
   id: string;
   name: string;
@@ -60,5 +65,8 @@ export interface DashboardData {
   year: number;
   stats: DashboardStats;
   members: Member[];
+  /** Of `year` only. */
   transactions: Transaction[];
+  /** Of all years. Missing until the latest backend/sql/dashboard_performance.sql has been applied. */
+  dish_orders?: DishOrder[] | null;
 }

@@ -11,7 +11,7 @@ import MembersPage from './components/pages/MembersPage';
 import OverviewPage from './components/pages/OverviewPage';
 import TransactionsPage from './components/pages/TransactionsPage';
 import { FEATURES } from './config/features';
-import { fillChoices, getDishes, getSuggestions } from './data/dishes';
+import { fillChoices, getDishes, getDishOrders, getSuggestions } from './data/dishes';
 import { useDashboard } from './hooks/useDashboard';
 import { usePayment } from './hooks/usePayment';
 import { useView, View } from './hooks/useView';
@@ -43,7 +43,7 @@ const Pages: React.FC<PagesProps> = ({ view, data, updatedAt, payments }) => {
   const flows = useMemo(() => getMonthFlows(data), [data]);
   const items = useMemo(() => transactions.map(toTransactionItem), [transactions]);
   const photos = useMemo(() => new Map(members.map(({ id, avatar }) => [id, avatar])), [members]);
-  const dishes = useMemo(() => getDishes(transactions), [transactions]);
+  const dishes = useMemo(() => getDishes(getDishOrders(data)), [data]);
   const choices = useMemo(() => fillChoices(dishes), [dishes]);
   const suggestions = useMemo(() => getSuggestions(choices), [choices]);
 
@@ -58,7 +58,7 @@ const Pages: React.FC<PagesProps> = ({ view, data, updatedAt, payments }) => {
     case 'transactions':
       return <TransactionsPage transactions={transactions} items={items} flows={flows} members={members} photos={photos} />;
     case 'dishes':
-      return <DishesPage year={year} dishes={dishes} choices={choices} openedId={openedDishId} />;
+      return <DishesPage dishes={dishes} choices={choices} openedId={openedDishId} />;
     default:
       return (
         <OverviewPage

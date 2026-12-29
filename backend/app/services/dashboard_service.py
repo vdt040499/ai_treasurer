@@ -18,5 +18,7 @@ def get_dashboard(year: int | None = None) -> dict[str, Any]:
             raw["users"], raw["entries"], raw["unpaid_debts"], raw["fee_schedules"], year, today
         ),
         "transactions": raw["transactions"],
+        # Missing until the latest SQL is applied; the frontend then uses the transactions
+        "dish_orders": raw.get("dish_orders"),
         "paid_debts": raw["paid_debts"],
     }

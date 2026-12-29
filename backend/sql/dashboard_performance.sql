@@ -105,6 +105,15 @@ as $$
         and t.amount > 0
         and t.transaction_date >= make_date(p_year, 1, 1)
         and t.transaction_date < make_date(p_year + 1, 1, 1)
+    ),
+    -- All years: the dish list and its suggestions do not start over at New Year
+    'dish_orders', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'description', description, 'food_name', food_name, 'restaurant_name', restaurant_name,
+        'source_url', source_url, 'transaction_date', transaction_date
+      ) order by transaction_date desc, id desc), '[]')
+      from public.transactions
+      where type = 'EXPENSE' and status = 'COMPLETED' and amount > 0
     )
   );
 $$;
