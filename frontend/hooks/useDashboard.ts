@@ -5,7 +5,7 @@ import { getCurrentYear } from '../utils/time';
 
 const POLL_MS = 60_000;
 // The host can answer with errors for a while when it is waking up
-const RETRY_MS = 5_000;
+export const RETRY_MS = 5_000;
 
 interface Snapshot {
   data: DashboardData;

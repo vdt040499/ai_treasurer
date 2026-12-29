@@ -6,6 +6,7 @@ import LoadingPage from './components/LoadingPage';
 import Notice, { NoticeMessage } from './components/Notice';
 import { Payments } from './components/PayButton';
 import Ribbon from './components/Ribbon';
+import { Years } from './components/YearSwitch';
 import DishesPage from './components/pages/DishesPage';
 import MembersPage from './components/pages/MembersPage';
 import OverviewPage from './components/pages/OverviewPage';
@@ -13,6 +14,7 @@ import TransactionsPage from './components/pages/TransactionsPage';
 import { FEATURES } from './config/features';
 import { fillChoices, getDishes, getDishOrders, getSuggestions } from './data/dishes';
 import { useDashboard } from './hooks/useDashboard';
+import { usePastYear } from './hooks/usePastYear';
 import { usePayment } from './hooks/usePayment';
 import { useView, View } from './hooks/useView';
 import { DashboardData } from './types';
@@ -28,20 +30,40 @@ const readPaymentResult = (): NoticeMessage | null => {
   return null;
 };
 
+/** From the year of the oldest transaction to the current one, which is shown unless the URL names another. */
+const getYears = ({ year, stats }: DashboardData, requested: number | null): Years => {
+  const first = Math.min(stats.first_year ?? year, year);
+  const all = Array.from({ length: year - first + 1 }, (_, i) => first + i);
+  const selected = requested !== null && all.includes(requested) ? requested : year;
+  return { all, selected, isPast: selected < year };
+};
+
 interface PagesProps {
   view: View;
+  /** Year asked for in the URL. */
+  requestedYear: number | null;
   data: DashboardData;
   updatedAt: number | null;
   payments: Payments;
 }
 
-const Pages: React.FC<PagesProps> = ({ view, data, updatedAt, payments }) => {
-  const { year, stats, members, transactions } = data;
+const Pages: React.FC<PagesProps> = ({ view, requestedYear, data, updatedAt, payments }) => {
+  const { stats, members } = data;
   const [openedDishId, setOpenedDishId] = useState<string | null>(null);
 
   const debtors = useMemo(() => getDebtors(members), [members]);
-  const flows = useMemo(() => getMonthFlows(data), [data]);
-  const items = useMemo(() => transactions.map(toTransactionItem), [transactions]);
+  const years = useMemo(() => getYears(data, requestedYear), [data, requestedYear]);
+  const needsPastYear = years.isPast && (view === 'overview' || view === 'transactions');
+  const pastYear = usePastYear(needsPastYear ? years.selected : null);
+  // Everything except the chart and the transactions is always about today
+  const yearData = years.isPast ? pastYear.data : data;
+  const pendingText = yearData
+    ? null
+    : pastYear.hasError ? `${years.selected} could not be loaded. Trying again.` : `Loading ${years.selected}`;
+
+  const flows = useMemo(() => yearData && getMonthFlows(yearData), [yearData]);
+  const recentItems = useMemo(() => data.transactions.map(toTransactionItem), [data]);
+  const yearItems = useMemo(() => (yearData?.transactions ?? []).map(toTransactionItem), [yearData]);
   const photos = useMemo(() => new Map(members.map(({ id, avatar }) => [id, avatar])), [members]);
   const dishes = useMemo(() => getDishes(getDishOrders(data)), [data]);
   const choices = useMemo(() => fillChoices(dishes), [dishes]);
@@ -54,16 +76,21 @@ const Pages: React.FC<PagesProps> = ({ view, data, updatedAt, payments }) => {
 
   switch (view) {
     case 'members':
-      return <MembersPage year={year} members={members} debtors={debtors} payments={payments} updatedAt={updatedAt} />;
+      return <MembersPage years={years} members={members} debtors={debtors} payments={payments} updatedAt={updatedAt} />;
     case 'transactions':
-      return <TransactionsPage transactions={transactions} items={items} flows={flows} members={members} photos={photos} />;
+      return (
+        <TransactionsPage
+          years={years} transactions={yearData?.transactions ?? []} items={yearItems} flows={flows}
+          pendingText={pendingText} members={members} photos={photos}
+        />
+      );
     case 'dishes':
       return <DishesPage dishes={dishes} choices={choices} openedId={openedDishId} />;
     default:
       return (
         <OverviewPage
-          stats={stats} flows={flows} members={members} debtors={debtors} payments={payments}
-          items={items} photos={photos} suggestions={suggestions} onOpenDish={openDish}
+          stats={stats} years={years} flows={flows} pendingText={pendingText}
+          members={members} debtors={debtors} payments={payments} items={recentItems} photos={photos} suggestions={suggestions} onOpenDish={openDish}
         />
       );
   }
@@ -71,7 +98,7 @@ const Pages: React.FC<PagesProps> = ({ view, data, updatedAt, payments }) => {
 
 const App: React.FC = () => {
   const { data, updatedAt, isFresh, hasError, refresh } = useDashboard();
-  const view = useView();
+  const { view, year: requestedYear } = useView();
   const [notice, setNotice] = useState(readPaymentResult);
   const closeNotice = useCallback(() => setNotice(null), []);
   const showError = useCallback((text: string) => setNotice({ text, isError: true }), []);
@@ -94,7 +121,7 @@ const App: React.FC = () => {
         </Header>
         <main>
           {data
-            ? <Pages view={view} data={data} updatedAt={updatedAt} payments={payments} />
+            ? <Pages view={view} requestedYear={requestedYear} data={data} updatedAt={updatedAt} payments={payments} />
             : <LoadingPage hasError={hasError} />}
         </main>
       </div>

@@ -1,6 +1,6 @@
 import { DashboardData, DishOrder, TransactionType } from '../types';
 import { normalizeText } from '../utils/text';
-import { formatDay } from '../utils/time';
+import { formatDate } from '../utils/time';
 
 /**
  * Dishes with a drawing in `public/dishes/<id>.svg`.
@@ -137,7 +137,7 @@ export const getSuggestions = (choices: Dish[]): Suggestion[] => {
 export const describeOrders = ({ count, lastDate }: Dish) => {
   if (!lastDate) return 'Not ordered yet';
   const times = count === 1 ? 'once' : count === 2 ? 'twice' : `${count} times`;
-  return `Ordered ${times}, last on ${formatDay(lastDate)}`;
+  return `Ordered ${times}, last on ${formatDate(lastDate)}`;
 };
 
 /** The last shop page we ordered from, or a search for the dish. */

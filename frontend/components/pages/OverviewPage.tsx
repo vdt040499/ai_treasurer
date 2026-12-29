@@ -11,12 +11,17 @@ import { Payments } from '../PayButton';
 import RollingAmount from '../RollingAmount';
 import SuggestionCard from '../SuggestionCard';
 import TransactionRow from '../TransactionRow';
+import YearSwitch, { Years } from '../YearSwitch';
 
 const RECENT_COUNT = 5;
 
 interface OverviewPageProps {
   stats: DashboardStats;
+  years: Years;
+  /** Of the selected year. The rest of the page is always about today. */
   flows: MonthFlow[] | null;
+  /** Shown instead of the chart while its year is loading. */
+  pendingText: string | null;
   members: Member[];
   debtors: Debtor[];
   payments: Payments;
@@ -27,7 +32,7 @@ interface OverviewPageProps {
 }
 
 const OverviewPage: React.FC<OverviewPageProps> = ({
-  stats, flows, members, debtors, payments, items, photos, suggestions, onOpenDish,
+  stats, years, flows, pendingText, members, debtors, payments, items, photos, suggestions, onOpenDish,
 }) => (
   <>
     <div className="flex flex-wrap items-start gap-x-12 gap-y-9 pt-[58px]">
@@ -40,7 +45,15 @@ const OverviewPage: React.FC<OverviewPageProps> = ({
           <span>Total in <b className="font-semibold text-ink">{formatCurrency(stats.total_income)}</b></span>
           <span>Total out <b className="font-semibold text-ink">{formatCurrency(stats.total_expense)}</b></span>
         </div>
-        {flows && <BalanceChart flows={flows} />}
+        {years.all.length > 1 && (
+          <div className="flex flex-wrap justify-between items-center gap-x-5 gap-y-2 mt-9">
+            <h2 className="text-[17px] font-semibold">Balance by month</h2>
+            <YearSwitch view="overview" years={years} label="Year of the chart" />
+          </div>
+        )}
+        {pendingText
+          ? <p role="status" className="grid place-items-center h-[325px] text-sub">{pendingText}</p>
+          : flows && <BalanceChart key={years.selected} flows={flows} year={years.isPast ? years.selected : null} />}
       </section>
       <DebtCard debtors={debtors} memberCount={members.length} payments={payments} />
     </div>
