@@ -7,7 +7,7 @@ The Frontend application is built with **React**, **Vite**, and **TailwindCSS**.
 *   **Overview:** Fund balance by month, who has not paid yet (with payment links), recent transactions and dish suggestions.
 *   **Members:** The twelve months of each member: paid, not paid or waived.
 *   **Transactions:** History by month, filtered by type and member, with money in and out per month.
-*   **Dishes:** A turning table that picks a dish, and every dish ordered this year.
+*   **Dishes:** A turning table that picks a dish, and every dish ordered so far, with how often and when it was last ordered.
 *   **Hidden for now:** Bill scanning (AI Chatbot) and the duck race. Switch them on in `config/features.ts`.
 
 ## 🛠️ Frontend Technologies
