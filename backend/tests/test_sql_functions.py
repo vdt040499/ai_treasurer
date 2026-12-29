@@ -92,6 +92,21 @@ def test_dashboard_lists_only_the_requested_year(db):
     assert [t["id"] for t in dashboard(db)["transactions"]] == [3, 2, 1]
 
 
+def test_dashboard_dish_orders_cover_all_years(db):
+    """Otherwise the dish list would start empty at New Year."""
+    db.execute("""
+        update transactions set food_name = 'Pizza', restaurant_name = 'Shop', source_url = 'https://x' where id = 4;
+        insert into transactions (id, type, amount, status, transaction_date) values
+          (6, 'EXPENSE', 50000, 'PENDING', '2026-03-01'), (7, 'EXPENSE', 0, 'COMPLETED', '2026-03-02');
+    """)
+    orders = dashboard(db, 2027)["dish_orders"]
+    assert [o["transaction_date"][:10] for o in orders] == ["2026-12-31", "2025-06-01"]
+    assert orders[1] == {
+        "description": None, "food_name": "Pizza", "restaurant_name": "Shop", "source_url": "https://x",
+        "transaction_date": "2025-06-01T00:00:00",
+    }
+
+
 def test_dashboard_entries_include_earlier_years(db):
     """Otherwise a month left unpaid would be forgotten at New Year."""
     assert {e["period_month"] for e in dashboard(db)["entries"]} == {"2025-12", "2026-01"}
