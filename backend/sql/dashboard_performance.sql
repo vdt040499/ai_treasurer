@@ -36,15 +36,36 @@ as $$
     select coalesce(sum(amount), 0) as total
     from public.transactions
     where type = 'EXPENSE' and amount > 0
+  ),
+  -- What the balance changed after p_year. Paying back a debt does not count as fund income.
+  later as (
+    select coalesce(sum(case
+      when t.type = 'EXPENSE' then -t.amount
+      when t.user_id is null then t.amount
+      else (
+        select coalesce(sum(e.amount), 0)
+        from public.transaction_entries e
+        where e.transaction_id = t.id and e.type = 'FUND'
+      )
+    end), 0) as total
+    from public.transactions t
+    where t.status = 'COMPLETED' and t.amount > 0 and t.transaction_date >= make_date(p_year + 1, 1, 1)
   )
   select jsonb_build_object(
     'stats', (
       select jsonb_build_object(
         'total_income', f.total + b.total,
         'total_expense', e.total,
-        'balance', f.total + b.total - e.total
+        'balance', f.total + b.total - e.total,
+        -- Balance at the end of p_year, or the current one if that year is not over
+        'closing_balance', f.total + b.total - e.total - l.total,
+        'first_year', (
+          select extract(year from min(transaction_date))::integer
+          from public.transactions
+          where status = 'COMPLETED' and amount > 0
+        )
       )
-      from fund_income f, bonus_income b, expense e
+      from fund_income f, bonus_income b, expense e, later l
     ),
     'users', (
       select coalesce(jsonb_agg(jsonb_build_object(

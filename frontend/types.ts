@@ -59,6 +59,10 @@ export interface DashboardStats {
   total_income: number;
   total_expense: number;
   balance: number;
+  /** Balance at the end of the requested year. Like `first_year`, missing until the latest SQL has been applied. */
+  closing_balance?: number;
+  /** Year of the oldest transaction. */
+  first_year?: number | null;
 }
 
 export interface DashboardData {

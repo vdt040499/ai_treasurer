@@ -7,6 +7,7 @@ import { TransactionItem, TransactionKind } from '../../utils/transactions';
 import FlowBars from '../FlowBars';
 import PageTitle from '../PageTitle';
 import TransactionRow from '../TransactionRow';
+import YearSwitch, { Years } from '../YearSwitch';
 
 const FILTERS: { label: string; kind: TransactionKind | null }[] = [
   { label: 'All', kind: null },
@@ -17,26 +18,32 @@ const FILTERS: { label: string; kind: TransactionKind | null }[] = [
 
 const FIRST_MONTHS = 2;
 
-/** "An sent 700,000đ this year: 600,000đ to the fund, 100,000đ for debts." */
-const describeMemberTotals = (name: string, transactions: Transaction[]) => {
+/** "An sent 700,000đ in 2026: 600,000đ to the fund, 100,000đ for debts." */
+const describeMemberTotals = (name: string, period: string, transactions: Transaction[]) => {
   const sum = (type: string) => transactions
     .flatMap(({ entries = [] }) => entries)
     .reduce((total, entry) => total + (entry.type === type ? entry.amount : 0), 0);
   const sent = transactions.reduce((total, { amount }) => total + amount, 0);
   const debts = sum('DEBT');
-  const text = `${name} sent ${formatCurrency(sent)} this year`;
+  const text = `${name} sent ${formatCurrency(sent)} ${period}`;
   return debts > 0 ? `${text}: ${formatCurrency(sum('FUND'))} to the fund and ${formatCurrency(debts)} for debts.` : `${text}.`;
 };
 
 interface TransactionsPageProps {
+  years: Years;
+  /** Transactions, items and flows are of the selected year. */
   transactions: Transaction[];
   items: TransactionItem[];
   flows: MonthFlow[] | null;
+  /** Shown instead of the list while the year is loading. */
+  pendingText: string | null;
   members: Member[];
   photos: Map<string, string | null>;
 }
 
-const TransactionsPage: React.FC<TransactionsPageProps> = ({ transactions, items, flows, members, photos }) => {
+const TransactionsPage: React.FC<TransactionsPageProps> = ({
+  years, transactions, items, flows, pendingText, members, photos,
+}) => {
   const [filter, setFilter] = useState(0);
   const [memberId, setMemberId] = useState('');
   const [visibleMonths, setVisibleMonths] = useState(FIRST_MONTHS);
@@ -53,10 +60,11 @@ const TransactionsPage: React.FC<TransactionsPageProps> = ({ transactions, items
     return [...byMonth].sort((a, b) => b[0] - a[0]);
   }, [items, filter, memberId]);
 
+  const period = years.isPast ? `in ${years.selected}` : 'this year';
   const member = members.find(({ id }) => id === memberId);
   const memberSummary = useMemo(
-    () => member && describeMemberTotals(member.name, transactions.filter(t => String(t.user_id) === member.id)),
-    [member, transactions]
+    () => member && describeMemberTotals(member.name, period, transactions.filter(t => String(t.user_id) === member.id)),
+    [member, period, transactions]
   );
   const nextGroup = groups[visibleMonths];
 
@@ -64,7 +72,10 @@ const TransactionsPage: React.FC<TransactionsPageProps> = ({ transactions, items
 
   return (
     <>
-      <div className="rise pt-[58px] pb-[30px]"><PageTitle>Transactions</PageTitle></div>
+      <div className="rise flex flex-wrap justify-between items-center gap-x-8 gap-y-4 pt-[58px] pb-[30px]">
+        <PageTitle>Transactions</PageTitle>
+        <YearSwitch view="transactions" years={years} label="Year" />
+      </div>
       <div className="flex flex-wrap items-start gap-x-12 gap-y-[34px] pb-16">
         <section className="flex-[999_1_540px] min-w-0">
           <div className="flex flex-wrap justify-between items-center gap-x-5 gap-y-3 mb-[26px]">
@@ -94,10 +105,10 @@ const TransactionsPage: React.FC<TransactionsPageProps> = ({ transactions, items
             </label>
           </div>
 
-          {memberSummary && <p key={memberId} className="swap mb-7 text-[17px] text-balance">{memberSummary}</p>}
+          {memberSummary && !pendingText && <p key={`${memberId}-${years.selected}`} className="swap mb-7 text-[17px] text-balance">{memberSummary}</p>}
 
           {groups.slice(0, visibleMonths).map(([month, rows]) => (
-            <div key={`${filter}-${memberId}-${month}`} className="swap mb-[34px]">
+            <div key={`${years.selected}-${filter}-${memberId}-${month}`} className="swap mb-[34px]">
               <div className="flex justify-between items-baseline pb-2.5">
                 <h2 className="text-[22px] font-semibold tracking-[-0.02em]">{MONTH_NAMES[month]}</h2>
                 <span className="text-sm text-sub">{rows.length} {rows.length === 1 ? 'transaction' : 'transactions'}</span>
@@ -108,8 +119,8 @@ const TransactionsPage: React.FC<TransactionsPageProps> = ({ transactions, items
             </div>
           ))}
           {groups.length === 0 && (
-            <p className="py-7 border-t border-line text-sub">
-              {items.length === 0 ? 'No transactions yet this year.' : 'No transactions match. Try another type or member.'}
+            <p role="status" className="py-7 border-t border-line text-sub">
+              {pendingText ?? (items.length === 0 ? `No transactions ${years.isPast ? '' : 'yet '}${period}.` : 'No transactions match. Try another type or member.')}
             </p>
           )}
           {nextGroup && (
@@ -120,7 +131,7 @@ const TransactionsPage: React.FC<TransactionsPageProps> = ({ transactions, items
         </section>
         {flows && (
           <aside className="card rise flex-[1_1_380px] min-w-0 p-[26px] sticky top-6 max-[1090px]:static max-[1090px]:-order-1">
-            <FlowBars flows={flows} />
+            <FlowBars key={years.selected} flows={flows} />
           </aside>
         )}
       </div>

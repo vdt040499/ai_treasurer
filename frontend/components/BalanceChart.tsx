@@ -9,8 +9,14 @@ const HEADROOM = 8;
 
 const monthX = (index: number) => (index * 100) / 11;
 
+interface BalanceChartProps {
+  flows: MonthFlow[];
+  /** Shown next to the month, for a year that is over. */
+  year: number | null;
+}
+
 /** Fund balance at the end of each month. Hover, tap or focus a month to see its figures. */
-const BalanceChart: React.FC<{ flows: MonthFlow[] }> = ({ flows }) => {
+const BalanceChart: React.FC<BalanceChartProps> = ({ flows, year }) => {
   const last = flows.length - 1;
   const [selected, setSelected] = useState<number | null>(null);
   const active = Math.min(selected ?? last, last);
@@ -101,7 +107,7 @@ const BalanceChart: React.FC<{ flows: MonthFlow[] }> = ({ flows }) => {
       </div>
 
       <div className="flex flex-wrap gap-x-[22px] gap-y-1 mt-[52px] text-[15px] text-sub tabular-nums">
-        <span className="font-semibold text-ink">{MONTH_NAMES[active]}</span>
+        <span className="font-semibold text-ink">{MONTH_NAMES[active]} {year}</span>
         <span>In {formatCurrency(flow.income)}</span>
         <span>Out {formatCurrency(flow.expense)}</span>
       </div>

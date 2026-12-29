@@ -8,6 +8,7 @@ The Frontend application is built with **React**, **Vite**, and **TailwindCSS**.
 *   **Members:** The twelve months of each member: paid, not paid or waived.
 *   **Transactions:** History by month, filtered by type and member, with money in and out per month.
 *   **Dishes:** A turning table that picks a dish, and every dish ordered so far, with how often and when it was last ordered.
+*   **Earlier years:** Members, Transactions and the balance chart can switch to a past year. They open on the current one.
 *   **Hidden for now:** Bill scanning (AI Chatbot) and the duck race. Switch them on in `config/features.ts`.
 
 ## 🛠️ Frontend Technologies

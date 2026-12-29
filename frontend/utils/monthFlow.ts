@@ -20,7 +20,7 @@ const getFundIncome = (transaction: Transaction): number | null => {
     .reduce((sum, entry) => sum + entry.amount, 0);
 };
 
-/** One item per month from January to the current month, or null when it cannot be worked out. */
+/** One item per month of a year, up to the current month, or null when it cannot be worked out. */
 export const getMonthFlows = ({ year, stats, transactions }: DashboardData): MonthFlow[] | null => {
   const last = getLastMonthIndex(year);
   const flows = Array.from({ length: last + 1 }, (): MonthFlow => ({ income: 0, expense: 0, balance: 0 }));
@@ -37,7 +37,7 @@ export const getMonthFlows = ({ year, stats, transactions }: DashboardData): Mon
   }
 
   // Work backwards from the real balance, which also includes earlier years
-  let balance = stats.balance;
+  let balance = stats.closing_balance ?? stats.balance;
   for (const flow of [...flows].reverse()) {
     flow.balance = balance;
     balance += flow.expense - flow.income;

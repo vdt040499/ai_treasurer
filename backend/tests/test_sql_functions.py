@@ -85,7 +85,33 @@ def snapshot(db):
 
 
 def test_dashboard_totals_cover_all_years(db):
-    assert dashboard(db)["stats"] == {"total_income": 900000, "total_expense": 190000, "balance": 710000}
+    stats = dashboard(db)["stats"]
+    assert (stats["total_income"], stats["total_expense"], stats["balance"]) == (900000, 190000, 710000)
+
+
+def test_dashboard_closing_balance_leaves_out_later_years(db):
+    """The chart of a past year ends at the balance of that December."""
+    db.execute("""
+        insert into transactions (id, type, amount, user_id, status, transaction_date) values
+          (6, 'EXPENSE', 40000, null, 'COMPLETED', '2027-01-01'),
+          (7, 'INCOME', 230000, 2, 'COMPLETED', '2027-01-05'), (8, 'INCOME', 10000, null, 'COMPLETED', '2027-02-01'),
+          (9, 'INCOME', 99000, null, 'PENDING', '2027-02-02');
+        insert into transaction_entries (transaction_id, user_id, type, amount, period_month, debt_id) values
+          (7, 2, 'FUND', 150000, '2026-12', null), (7, 2, 'FUND', 50000, '2027-01', null),
+          (7, 2, 'DEBT', 30000, '2027-01', 3);
+    """)
+    stats = {year: dashboard(db, year)["stats"] for year in (2025, 2026, 2027)}
+    assert stats[2027]["closing_balance"] == stats[2027]["balance"] == 710000 - 40000 + 200000 + 10000
+    assert stats[2026]["closing_balance"] == 710000  # the day a payment arrives counts, not the month it is for
+    assert stats[2025]["closing_balance"] == -70000
+    assert {s["first_year"] for s in stats.values()} == {2025}
+
+
+def test_dashboard_without_transactions(db):
+    db.execute("truncate transactions, transaction_entries, debts")
+    assert dashboard(db)["stats"] == {
+        "total_income": 0, "total_expense": 0, "balance": 0, "closing_balance": 0, "first_year": None,
+    }
 
 
 def test_dashboard_lists_only_the_requested_year(db):

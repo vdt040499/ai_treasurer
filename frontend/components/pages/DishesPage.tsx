@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { compareLastDate, describeOrders, Dish, getOrderUrl, getPictureUrl } from '../../data/dishes';
 import { prefersReducedMotion } from '../../utils/motion';
-import { formatDay } from '../../utils/time';
+import { formatDate } from '../../utils/time';
 import DishPicture from '../DishPicture';
 import DishTable from '../DishTable';
 
@@ -162,7 +162,7 @@ const DishesPage: React.FC<DishesPageProps> = ({ dishes, choices, openedId }) =>
                   {dish.lastDate && (
                     <>
                       <span className="max-[480px]:hidden"> · </span>
-                      <span className="whitespace-nowrap max-[480px]:block">{formatDay(dish.lastDate)}</span>
+                      <span className="whitespace-nowrap max-[480px]:block">{formatDate(dish.lastDate)}</span>
                     </>
                   )}
                 </span>

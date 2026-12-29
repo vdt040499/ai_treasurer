@@ -25,14 +25,14 @@ export const getLastMonthIndex = (year: number) =>
 /** Position (0-11) of the month in a YYYY-MM or YYYY-MM-DD... string. */
 export const getMonthIndex = (date: string) => Number(date.slice(5, 7)) - 1;
 
-/**
- * "2026-12-08T00:00:00" -> "8 Dec", or "8 Dec 2026" once that year is over.
- * Reads the text, so the time zone cannot shift the day.
- */
-export const formatDay = (date: string) => {
+/** "2026-12-08T00:00:00" -> "8 Dec". Reads the text, so the time zone cannot shift the day. */
+export const formatDay = (date: string) =>
+  `${Number(date.slice(8, 10))} ${getShortMonth(getMonthIndex(date))}`;
+
+/** "8 Dec", or "8 Dec 2026" once that year is over. */
+export const formatDate = (date: string) => {
   const year = date.slice(0, 4);
-  const day = `${Number(date.slice(8, 10))} ${getShortMonth(getMonthIndex(date))}`;
-  return year === String(getCurrentYear()) ? day : `${day} ${year}`;
+  return year === String(getCurrentYear()) ? formatDay(date) : `${formatDay(date)} ${year}`;
 };
 
 /** "2026-12" -> "December", or "December 2026" once that year is over. */
